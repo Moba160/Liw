@@ -10,6 +10,24 @@
 // ============================================================
 
 // ------------------------------------------------------------
+// DRUCK: was gerendert wird
+//   "Alles"    = das ganze Modell einschließlich Bahnsteig und Rampe (Standard)
+//   "Test"     = Probedruck: aus dem rechten Flügel des Hauptgebäudes (Straßenseite) die Tür mit Podest und Treppe, dazu links
+//                und oben Mauerwerk (TEST_RAND_MM, TEST_RAND_OBEN_MM), rechts eine kleine Zugabe (TEST_RAND_RECHTS_MM); nach hinten mit der Wandstärke
+//   "Haupt"    = Hauptgebäude mit Türmchen und Turm (ab der Wand Zwischenbau | Hauptgebäude bei x_mb1)
+//   "Zwischen" = Zwischengebäude (x_pav1 .. x_mb1, ohne das Türmchen davor)
+//   "Pavillon" = Pavillon (x_pav0 .. x_pav1)
+//   "Anbau"    = Anbau (links von x_pav0, beide Teile)
+// Bei allen Werten außer "Alles" werden Bahnsteig und Rampe weggelassen. Bei den Gebäudeteilen wird das Modell an den Trennwänden
+// geschnitten (jedes Teil behält seine eigene Wand); was über diese Ebenen hinausragt (z. B. Dachüberstände zum Nachbarn), wird
+// mit abgeschnitten.
+// ------------------------------------------------------------
+Druck = "Alles";
+TEST_RAND_MM = 10;       // "Test": Mauerwerk links neben Tür/Treppe [Modell-mm]
+TEST_RAND_OBEN_MM = 5;   // "Test": Mauerwerk über dem Bogenfries [Modell-mm]
+TEST_RAND_RECHTS_MM = 1; // "Test": Zugabe rechts neben Podest/Treppe, damit das Geländer nicht angeschnitten wird [Modell-mm]
+
+// ------------------------------------------------------------
 // GEBÄUDETEILE – Bezeichnungen in Code und Kommentaren
 //   Hauptgebäude     = linker Flügel (mit Türmchen und Turm) + Mittelrisalit + rechter Flügel
 //                      (x_hg0 .. x_hg1, Front der Flügel bei y_main[0])
@@ -45,7 +63,7 @@ C_BAND     = [0.52, 0.22, 0.16];   // braunrote Ziegel (Sockelband, rote Schicht
 C_TUER     = [0.55, 0.64, 0.55];   // Tür: graugrün
 C_GELAENDER= [0.15, 0.28, 0.20];   // Geländer: dunkelgrün
 C_BOGEN    = C_KLINKER;            // Bogenfries über der Tür: gelb
-C_SCHILD   = [0.62, 0.60, 0.55];   // Klinkenschild (Metall)
+C_SCHILD   = [0.22, 0.21, 0.20];   // Klinkenschild und Türklinke: wie der Fenstergriff (C_BESCHLAG)
 C_STURZ    = [0.80, 0.52, 0.30];   // Fenstersturz (hochkant gestellte Ziegel, etwas rötlicher)
 C_ROLL     = [0.72, 0.27, 0.18];   // Rollschicht: ziegelrot
 C_HOLZ     = [0.20, 0.40, 0.28];   // grünes Holz (Balken über der Laterne)
@@ -55,7 +73,8 @@ C_ZTREPPE  = C_ROLL;               // Ziegeltreppe des Anbaus: ziegelrot
 ZIEGEL        = true;     // Fugen darstellen? false = glatte Flächen (schnellste Vorschau).
                           // Die Ziegelmaße unten gelten auch bei false: Bandhöhe und
                           // Beginn des gelben Mauerwerks hängen von Schichthöhe ab.
-FUGEN_GRAU    = $preview; // Fugen grau einfärben (Füllkörper in den Fugen, nur Vorschau-Farbe).
+FUGEN_GRAU_EIN = false;  // Schalter: true = graue Fugenfüllung in der Vorschau zeigen (Standard: aus)
+FUGEN_GRAU    = FUGEN_GRAU_EIN && $preview; // Fugen grau einfärben (Füllkörper in den Fugen, nur Vorschau-Farbe).
                           // Nur in der Vorschau (F5): beim Rendern/Export (F6) entfällt der zweite
                           // Fugenkörper, und die Nuten bleiben für den Druck offen.
 STOSSFUGEN    = false;    // false = nur Lagerfugen (waagerecht, schnell)
@@ -64,8 +83,8 @@ STOSS_FLAECHEN = "front"; // wo Stoßfugen geschnitten werden (nur wirksam bei S
                           // "front" = nur Straßenseiten (ca. 17.000 Rechtecke)
                           // "alle"  = auch Rück- und Seitenwände (ca. 60.000 Rechtecke, sehr langsam)
                           // Lagerfugen sind immer überall: je Fläche ein Polygon, ein Schnitt.
-VERBAND       = "laeufer";  // "kreuz" = Kreuzverband, "block" = Blockverband, "laeufer" = Läuferverband
                           // (senkrechte Fugen sind nur sichtbar, wenn STOSSFUGEN = true)
+LAIBUNG_FUGEN = true;      // Ziegelfugen auch in Laibung, Bogenleibung und Stufengewände der Öffnungen (false = schneller)
 FUGENTIEFE_MM = 0.10;     // Fugentiefe im Modell [mm]
 // Reichsformat 250 x 120 x 65 mm, Lager- und Stoßfugen 10 mm (echte Meter)
 Z_L = 0.250;  Z_B = 0.120;  Z_H = 0.065;  Z_FUGE = 0.010;
@@ -622,7 +641,7 @@ TT_TIEFE       = (y_main[0] - (y_tow0 + TT_RUECKSPRUNG)) + TT_UEBERLAPP;   // Ti
 TT_IDX      = 7;                  // Index des Türmchens in bloecke_liste
 ANN_IDX     = [0, TUERMCHEN ? 8 : 7];   // Indizes der beiden Anbau-Teile in bloecke_liste (vorn, hinten)
 TT_TUER_WI  = 0.90;               // lichte Weite der Tür (gerade Tür mit Sturz, nach Foto)
-tt_dach_hub = 0.20;               // flaches Pultdach: steigt zum Turm hin um dieses Maß [m]
+tt_dach_hub = 0.30;               // flaches Spitzdach: Spitze (hintere Ecke am Turm) liegt um dieses Maß über der Traufe [m]
 o_tt   = 0.20;                    // Dachüberstand links und vorn (klein, damit er nicht vor die Turmfront ragt)
 tt_k_streifen = lauf_n(TRAUFE_SCHEMA, 4);   // Reihe 25: am Türmchen gibt es nur die unteren zwei roten Streifen
 // (x_tt0 steht oben in der Aufmaß-Kette)
@@ -941,11 +960,14 @@ module daecher(teil = "beide") {
     // Turm: Zeltdach mit großem Überstand
     hip(x_tow0, x_tow1, y_tow[0], y_tow[1], z_lant1, a_tow, o_tow, teil);
 
-    // Türmchen vor dem linken Flügel: flaches Pultdach, steigt zum Turm hin, liegt unter dem Traufüberstand des linken Flügels
+    // Türmchen vor dem linken Flügel: flaches Spitzdach, Spitze über der hinteren Ecke am Turm (x_tt1, y_tt1);
+    // von dort laufen Grate zu den drei anderen Ecken; die Traufe liegt rundum auf h_tt (Überstand links und vorn)
     if (TUERMCHEN && teil != "kern")
-        translate([0, y_tt1, 0]) rotate([90, 0, 0])
-            linear_extrude(y_tt1 - (y_tt0 - o_tt))
-                polygon([[x_tt0 - o_tt, h_tt], [x_tt1, h_tt + tt_dach_hub], [x_tt1, h_tt]]);
+        hull() {
+            for (c = [[x_tt0 - o_tt, y_tt0 - o_tt], [x_tt1, y_tt0 - o_tt], [x_tt0 - o_tt, y_tt1], [x_tt1, y_tt1]])
+                translate([c[0], c[1], h_tt]) cube([0.001, 0.001, 0.001]);
+            translate([x_tt1 - 0.001, y_tt1 - 0.001, h_tt + tt_dach_hub]) cube([0.001, 0.001, 0.001]);
+        }
 }
 
 // ============================================================
@@ -1430,8 +1452,10 @@ module fr_ausguss_strasse(x, y) {   // Krümmer unten am Fallrohr + offener Stut
 tz_x = x_tt0 - o_tt - 0.01;
 tz_z = h_tt + 0.03;
 module rinnen_tuermchen() {
-    rinne_y(y_tt0 - o_tt, y_tt1, tz_x, tz_z);
-    rinne_kappe([tz_x, y_tt0 - o_tt, tz_z], RINNE_R);  rinne_kappe([tz_x, y_tt1, tz_z], RINNE_R);
+    tz_y = y_tt0 - o_tt - 0.01;
+    rinne_y(tz_y, y_tt1, tz_x, tz_z);                               // links
+    rinne_gerade(tz_x, x_tt1, tz_y, tz_z);                          // vorn
+    rinne_kappe([tz_x, tz_y, tz_z], RINNE_R);  rinne_kappe([tz_x, y_tt1, tz_z], RINNE_R);
 }
 
 // ---- Hauptturm: Rinne rundum an der Traufe des Zeltdachs, ein Fallrohr an der hinteren linken Ecke (von der Gleisseite gesehen,
@@ -1558,8 +1582,15 @@ module gewaende_form(f, fugen = false) {
     if (!fugen)
         translate([u0, z0, -TURM_GEWAENDE_TIEFE]) cube([bw, z1 - z0, TURM_GEWAENDE_TIEFE + pmax + 0.02]);
     else if (ks - 2 >= kb)
-        for (j = [kb : ks - 2])
+        for (j = [kb : ks - 2]) {
             translate([u0, tw_z(j) + Z_H, -TURM_GEWAENDE_TIEFE - fd]) cube([bw, Z_FUGE, fd + eps]);
+            // Seitenflächen der Nische: Lagerfuge und Stoßfugen (Kreuzverband)
+            for (sx = [u0 - fd, u0 + bw - eps])
+                translate([sx, tw_z(j) + Z_H, -TURM_GEWAENDE_TIEFE]) cube([fd + eps, Z_FUGE, TURM_GEWAENDE_TIEFE + pmax]);
+            for (x = stossfugen_x(j + nb, TURM_GEWAENDE_TIEFE))
+                for (sx = [u0 - fd, u0 + bw - eps])
+                    translate([sx, tw_z(j), -x - Z_FUGE]) cube([fd + eps, Z_H, Z_FUGE]);
+        }
 }
 module turm_gewaende(fugen = false) {
     for (sd = ["v", "h", "l", "r"]) an_wand(sd)
@@ -1756,9 +1787,7 @@ function stossfugen_x(j, W) =   // j = globale Schichtnummer (bestimmt Läufer-/
         laeufer   = [for (x = [Z_L : Z_PX : W]) x],                  // Läuferschicht
         laeufer_v = [for (x = [Z_L - Z_PX/2 : Z_PX : W]) x],         // Läuferschicht, um einen halben Stein versetzt
         kopf      = [for (x = [Z_B - pb/2 : pb : W]) x])             // Binderschicht
-    VERBAND == "laeufer" ? (j % 2 == 0 ? laeufer : laeufer_v)
-  : VERBAND == "kreuz"   ? (j % 2 == 1 ? kopf : (j % 4 == 0 ? laeufer : laeufer_v))   // Läufer, Binder, Läufer (versetzt), Binder
-  :                        (j % 2 == 0 ? laeufer : kopf);                              // Blockverband
+    j % 2 == 1 ? kopf : (j % 4 == 0 ? laeufer : laeufer_v);   // Kreuzverband: Läufer, Binder, Läufer (versetzt), Binder
 
 function fugen_rects(W, Hh, stoss, j0 = 0) = [
     for (j = [0 : ceil(Hh / Z_PZ) - 1]) each concat(
@@ -1886,6 +1915,7 @@ module band(z0, z1, p, j0 = 0, fugen = true, ausser = [], kuerz = false) {
     if (ZIEGEL && FUGEN_GRAU && fugen)                          // Fugenfüllung grau
         color(C_FUGE) difference() {
             fugen_alle($teil = "band", $bz0 = z0, $bz1 = z1, $bp = p, $bj0 = j0);
+            hohlraeume();
             oeffnungen_alle();
         }
 }
@@ -2199,14 +2229,22 @@ module hohlraeume() {
     hohl(x_tow0, x_tow1, y_tow[0],  y_tow[1],  z_lat_hi + t);   // Hohlraum bis zur Unterkante des Balkens
     if (TUERMCHEN) hohl(x_tt0, x_tt1, y_tt0, y_tt1, h_tt);      // Türmchen
 
-    // Durchgänge zwischen den Raumteilen
-    if (ANBAU) {
-        bruecke(x_pav0, y_ann[0], y_ann[1], h_ann_h);     // zum Pavillon
-        bruecke(x_ann1, y_anns,   y_ann[1], h_ann);       // zwischen linkem und vorderem Teil
+    // Innenwände: Es gibt genau drei, und zwar zwischen den Gebäudeteilen Anbau | Pavillon, Pavillon | Zwischenbau und
+    // Zwischenbau | Hauptbau (Wände bei x_pav0, x_pav1, x_mb1). Dort bleibt die Trennwand stehen (zwei aneinanderstoßende Wände).
+    // Alle anderen Trennwände sind geöffnet:
+    if (ANBAU)
+        bruecke(x_ann1, y_anns, y_ann[1], h_ann);         // zwischen linkem und vorderem Teil des Anbaus
+    bruecke(x_tow1, y_main[0], y_main[1], h_main);        // Turm / Mittelbau: Wand über die ganze Tiefe geöffnet (kein Wandrest hinten)
+    if (TUERMCHEN) {
+        // Türmchen | Turm
+        translate([x_tt1 - t - eps, y_tow[0] + t, -1])
+            cube([2*t + 2*eps, (y_main[0] + t + eps) - (y_tow[0] + t), min(h_tt, z_lat_hi + t) - t + 1]);   // bis in den Flügel: kein Wandrest (Säule) an der hinteren Türmchenecke
+        // Türmchen | Zwischenbau / Linker Flügel (Rückwand des Türmchens, in zwei Teilen bei x_mb1, ohne Pfeiler dazwischen)
+        translate([x_tt0 + t, y_tt1 - t - eps, -1])
+            cube([x_mb1 - (x_tt0 + t) + eps, (y_main[0] + t + eps) - (y_tt1 - t - eps), min(h_tt, h_wing) - t + 1]);
+        translate([x_mb1, y_tt1 - t - eps, -1])
+            cube([(x_tt1 - t) - x_mb1, (y_main[0] + t + eps) - (y_tt1 - t - eps), min(h_tt, h_main) - t + 1]);
     }
-    bruecke(x_pav1, y_wing[0], y_wing[1], h_wing);
-    bruecke(x_mb1,  y_wing[0], y_wing[1], h_wing);
-    bruecke(x_tow1, y_wing[0], y_wing[1], h_wing);
 }
 
 // ============================================================
@@ -2232,6 +2270,71 @@ module tuer_arch2d(W, z0, zsp) {
     translate([0, zsp]) circle(r = W/2, $fn = 64);
 }
 
+
+// ------------------------------------------------------------
+// Fugen auf den Innenflächen der gestuften Öffnungen (äußere Laibung, Stufenfläche, innere Laibung, Bogenleibung).
+// Lokales System der Öffnung: u rechts, v = Höhe, w nach außen (w = 0 Wandfläche). Es entsteht ein Körper aus
+// flachen Nuten (Tiefe fd in die Wand, nach innen NUT_IN durch die gelbe Haut), Muster wie an der Wand:
+// Lagerfugen je Schicht (im Bogen radial), Stoßfugen im Kreuzverband (im Bogen je Sektor versetzt).
+// zbn = Unterkante der äußeren Stufe, falls tiefer als die innere Öffnung (zb).
+// ------------------------------------------------------------
+NUT_IN = 0.012;   // Nutkörper reicht so weit in die Öffnung (durch die Haut e <= 0.010)
+module nut_schale2d(W, zb, zsp) {
+    difference() { tuer_arch2d(W + 2*fd, zb, zsp); tuer_arch2d(W - 2*NUT_IN, zb - 0.1, zsp); }
+}
+module nut_lager2d(zb, zsp, n) {
+    intersection() {
+        translate([-5, zb - 0.2]) square([10, zsp - zb + 0.2]);
+        for (k = [floor((zb - z_y0) / Z_PZ) : floor((zsp - z_y0) / Z_PZ)])
+            translate([-5, z_y0 + k*Z_PZ + Z_H]) square([10, Z_FUGE]);
+    }
+    intersection() {
+        translate([-5, zsp]) square([10, 5]);
+        for (i = [1 : n - 1]) translate([0, zsp]) rotate(i * 180 / n) translate([0, -Z_FUGE/2]) square([3, Z_FUGE]);
+    }
+}
+module rb_nuten(Wi, zb, zsp, wt, zbn = undef) {
+    Wo  = Wi + 2 * GEWAENDE_STUFE;
+    zbo = is_undef(zbn) ? zb : zbn;
+    n   = max(3, round(PI * (Wi/2 + GEWAENDE_STUFE/2) / (Z_B + Z_FUGE)));
+    module schalen() {
+        translate([0, 0, -GEWAENDE_STUFE]) linear_extrude(GEWAENDE_STUFE + pmax + 0.02) nut_schale2d(Wo, zbo, zsp);
+        translate([0, 0, -wt]) linear_extrude(wt - GEWAENDE_STUFE + NUT_IN) nut_schale2d(Wi, zb, zsp);
+    }
+    // Lagerfugen (laufen durch die ganze Tiefe)
+    intersection() {
+        schalen();
+        translate([0, 0, -wt - 0.01]) linear_extrude(wt + pmax + 0.1) nut_lager2d(zbo, zsp, n);
+    }
+    // Lagerfugen auf der Stufenfläche
+    translate([0, 0, -GEWAENDE_STUFE - fd]) linear_extrude(fd + NUT_IN)
+        intersection() {
+            difference() { tuer_arch2d(Wo, zbo, zsp); tuer_arch2d(Wi, zb - 0.1, zsp); }
+            nut_lager2d(zbo, zsp, n);
+        }
+    // Stoßfugen an den senkrechten Seiten
+    intersection() {
+        schalen();
+        union() for (k = [ceil((zbo - z_y0) / Z_PZ) : floor((zsp - z_y0) / Z_PZ) - 1])
+            for (x = stossfugen_x(k + nb, wt))
+                translate([-5, z_y0 + k*Z_PZ, -x - Z_FUGE]) cube([10, Z_H, Z_FUGE]);
+    }
+    // Stoßfugen in der Bogenleibung: je Sektor (Rollschicht) versetzt
+    for (i = [0 : n - 1])
+        for (x = (i % 2 == 0 ? [Z_L : Z_PX : wt] : [Z_L - Z_PX/2 : Z_PX : wt]))
+            translate([0, 0, -x - Z_FUGE]) linear_extrude(Z_FUGE)
+                intersection() {
+                    translate([0, zsp]) polygon([[0, 0],
+                        [(Wo/2 + 1) * cos(i * 180 / n),       (Wo/2 + 1) * sin(i * 180 / n)],
+                        [(Wo/2 + 1) * cos((i + 1) * 180 / n), (Wo/2 + 1) * sin((i + 1) * 180 / n)]]);
+                    translate([-5, zsp]) square([10, 5]);
+                    union() {
+                        if (x < wt && x + Z_FUGE > GEWAENDE_STUFE) nut_schale2d(Wi, zb, zsp);
+                        if (x < GEWAENDE_STUFE + pmax)             nut_schale2d(Wo, zbo, zsp);
+                    }
+                }
+}
+
 // Öffnung (wird aus Wand und Bändern abgezogen)
 module rb_oeffnung(x, yf, Wi, zb, zsp) {
     Wo = Wi + 2 * GEWAENDE_STUFE;
@@ -2242,6 +2345,7 @@ module rb_oeffnung(x, yf, Wi, zb, zsp) {
         // innere Öffnung: schmaler und nach hinten versetzt, durch die ganze Wand
         translate([0, 0, -t - eps])
             linear_extrude(t - GEWAENDE_STUFE + 2*eps + 0.01) tuer_arch2d(Wi, zb, zsp);
+        if (ZIEGEL && LAIBUNG_FUGEN) rb_nuten(Wi, zb, zsp, t);   // Fugen in Laibung und Bogenleibung
     }
 }
 module tuer_oeffnung() { rb_oeffnung(TUER_X, tuer_y, tuer_Wi, z_pod, z_tsp); }
@@ -2714,7 +2818,9 @@ module gel_flaeche(pts, hh, pe = 0) {
             translate([p0[0] + ds * (j + 0.5) / n, p0[1] + dz * (j + 0.5) / n - hb / 2])
                 scale([abs(ds) / n / (2 * R0), 1]) rotate(90) gel_volute(R0, GEL_STAB);
     }
-    for (q = pts) translate([q[0] - GEL_POST / 2, q[1] - hh - pe]) square([GEL_POST, hh + pe]);   // Pfosten
+    for (i = [0 : len(pts) - 1])                            // Pfosten; der letzte (unterste) steht nur auf der Stufe,
+        let(q = pts[i], pi = i == len(pts) - 1 ? min(pe, 0.01) : pe)   // damit er nicht unter deren Oberkante ragt
+            translate([q[0] - GEL_POST / 2, q[1] - hh - pi]) square([GEL_POST, hh + pi]);
 }
 
 // Geländer beidseitig: waagerecht über dem Podest, dann parallel zur Treppe nach unten
@@ -2734,16 +2840,24 @@ module gelaender(xc = TUER_X, yf = tuer_y, hw = podest_hw) {
 tuer_e = 0.006;
 module rb_laibung_formen(Wi, zb, zsp, e) {
     Wo = Wi + 2 * GEWAENDE_STUFE;
-    translate([0, 0, -GEWAENDE_STUFE]) linear_extrude(GEWAENDE_STUFE)         // äußere Laibung
-        difference() { tuer_arch2d(Wo, zb, zsp); tuer_arch2d(Wo - 2*e, zb - 0.1, zsp); }
-    translate([0, 0, -GEWAENDE_STUFE]) linear_extrude(e)                      // Stufenfläche
-        difference() { tuer_arch2d(Wo - 2*e, zb, zsp); tuer_arch2d(Wi, zb - 0.1, zsp); }
-    translate([0, 0, -t]) linear_extrude(t - GEWAENDE_STUFE + e)              // innere Laibung
-        difference() { tuer_arch2d(Wi, zb, zsp); tuer_arch2d(Wi - 2*e, zb - 0.1, zsp); }
+    difference() {
+        union() {
+            translate([0, 0, -GEWAENDE_STUFE]) linear_extrude(GEWAENDE_STUFE)         // äußere Laibung
+                difference() { tuer_arch2d(Wo, zb, zsp); tuer_arch2d(Wo - 2*e, zb - 0.1, zsp); }
+            translate([0, 0, -GEWAENDE_STUFE]) linear_extrude(e)                      // Stufenfläche
+                difference() { tuer_arch2d(Wo - 2*e, zb, zsp); tuer_arch2d(Wi, zb - 0.1, zsp); }
+            translate([0, 0, -t]) linear_extrude(t - GEWAENDE_STUFE + e)              // innere Laibung
+                difference() { tuer_arch2d(Wi, zb, zsp); tuer_arch2d(Wi - 2*e, zb - 0.1, zsp); }
+        }
+        if (ZIEGEL && LAIBUNG_FUGEN) rb_nuten(Wi, zb, zsp, t);                        // Ziegelfugen in der Haut
+    }
 }
 
 module rb_laibung(x, yf, Wi, zb, zsp) {
-    multmatrix(m_v(x, yf)) rb_laibung_formen(Wi, zb, zsp, tuer_e);
+    multmatrix(m_v(x, yf)) {
+        rb_laibung_formen(Wi, zb, zsp, tuer_e);
+        if (ZIEGEL && LAIBUNG_FUGEN && FUGEN_GRAU) color(C_FUGE) rb_nuten(Wi, zb, zsp, t);
+    }
 }
 module laibung(x = TUER_X, yf = tuer_y) { rb_laibung(x, yf, tuer_Wi, z_pod, z_tsp); }
 
@@ -2955,7 +3069,7 @@ module tuer_einzel(x = TUER_X, yf = tuer_y, glas = false, kl = 100, kr = 100, ol
     alt = glas ? !BS_NEU : !TM_NEU;                    // alte Tür: Schild und Klinke separat; neue Türen haben beides im Modul
     if (TUERSCHILD && alt) tuerschild(x, yf);
     color(C_TUER)       tuer_blatt(x, yf, glas, ol, orr);
-    if (alt) color(C_DUNKEL) tuer_klinke(x, yf);
+    if (alt) color(C_SCHILD) tuer_klinke(x, yf);
 }
 
 module tuer_objekte() {
@@ -3054,6 +3168,7 @@ module blind_oeffnung(Wi, zb, zsp) {
         linear_extrude(GEWAENDE_STUFE + pmax + 0.05) tuer_arch2d(Wo, zb, zsp);
     translate([0, 0, -BLIND_TIEFE])                         // innere Nische, schmaler, blind
         linear_extrude(BLIND_TIEFE - GEWAENDE_STUFE + eps) tuer_arch2d(Wi, zb, zsp);
+    if (ZIEGEL && LAIBUNG_FUGEN) rb_nuten(Wi, zb, zsp, BLIND_TIEFE);
 }
 
 module blind_oeffnungen() {
@@ -3064,13 +3179,18 @@ module blind_oeffnungen() {
 // gelbe Haut in der Nische (äußere Laibung, Stufenfläche, innere Laibung, Rückwand)
 module blind_laibung_formen(Wi, zb, zsp, e) {
     Wo = Wi + 2 * GEWAENDE_STUFE;
-    translate([0, 0, -GEWAENDE_STUFE]) linear_extrude(GEWAENDE_STUFE)
-        difference() { tuer_arch2d(Wo, zb, zsp); tuer_arch2d(Wo - 2*e, zb - 0.1, zsp); }
-    translate([0, 0, -GEWAENDE_STUFE]) linear_extrude(e)
-        difference() { tuer_arch2d(Wo - 2*e, zb, zsp); tuer_arch2d(Wi, zb - 0.1, zsp); }
-    translate([0, 0, -BLIND_TIEFE]) linear_extrude(BLIND_TIEFE - GEWAENDE_STUFE + e)
-        difference() { tuer_arch2d(Wi, zb, zsp); tuer_arch2d(Wi - 2*e, zb - 0.1, zsp); }
-    translate([0, 0, -BLIND_TIEFE]) linear_extrude(e) tuer_arch2d(Wi, zb, zsp);   // Rückwand
+    difference() {
+        union() {
+            translate([0, 0, -GEWAENDE_STUFE]) linear_extrude(GEWAENDE_STUFE)
+                difference() { tuer_arch2d(Wo, zb, zsp); tuer_arch2d(Wo - 2*e, zb - 0.1, zsp); }
+            translate([0, 0, -GEWAENDE_STUFE]) linear_extrude(e)
+                difference() { tuer_arch2d(Wo - 2*e, zb, zsp); tuer_arch2d(Wi, zb - 0.1, zsp); }
+            translate([0, 0, -BLIND_TIEFE]) linear_extrude(BLIND_TIEFE - GEWAENDE_STUFE + e)
+                difference() { tuer_arch2d(Wi, zb, zsp); tuer_arch2d(Wi - 2*e, zb - 0.1, zsp); }
+            translate([0, 0, -BLIND_TIEFE]) linear_extrude(e) tuer_arch2d(Wi, zb, zsp);   // Rückwand
+        }
+        if (ZIEGEL && LAIBUNG_FUGEN) rb_nuten(Wi, zb, zsp, BLIND_TIEFE);
+    }
 }
 
 // rote Schichten des Traufschemas laufen in die Nische hinein
@@ -3091,6 +3211,7 @@ module blind_element(u, Wi, zb, zsp, schmal, Rb) {
     blind_wand(u) {
         color(C_KLINKER) blind_laibung_formen(Wi, zb, zsp, tuer_e);
         color(C_BAND)    blind_streifen(Wi, zb, zsp);
+        if (ZIEGEL && LAIBUNG_FUGEN && FUGEN_GRAU) color(C_FUGE) rb_nuten(Wi, zb, zsp, BLIND_TIEFE);
     }
 }
 
@@ -3275,6 +3396,7 @@ module zw_oeffnung(x, yf, Wi, zb, zbn, zsp) {
             linear_extrude(GEWAENDE_STUFE + pmax + 0.05) tuer_arch2d(Wo, zbn, zsp);
         translate([0, 0, -t - eps])
             linear_extrude(t - GEWAENDE_STUFE + 2*eps + 0.01) tuer_arch2d(Wi, zb, zsp);
+        if (ZIEGEL && LAIBUNG_FUGEN) rb_nuten(Wi, zb, zsp, t, zbn);
     }
 }
 module zw_oeffnungen() { fenster_reihe_oeffnungen(zw_fx, y_wing[0]); }
@@ -3973,7 +4095,35 @@ module schornsteine() {
 // ============================================================
 // Ausgabe (auf Modell-mm skaliert)
 // ============================================================
-scale(1000 / M) {
+// Auswahlbereich (echte Meter) für den Druck: Schnitt an den Trennwänden; das Türmchen gehört zum Hauptgebäude
+DRUCK_GROSS = 1000;
+module druck_box(x0, x1) {
+    translate([x0, -DRUCK_GROSS, -DRUCK_GROSS]) cube([x1 - x0, 2 * DRUCK_GROSS, 2 * DRUCK_GROSS]);
+}
+module druck_tuermchen_box() {   // Türmchen samt Dach, Podest und Treppe davor: reicht bis zur Front des Zwischengebäudes
+    xl = x_tt0 - o_tt - 0.05;
+    translate([xl, -DRUCK_GROSS, -DRUCK_GROSS])
+        cube([x_mb1 - xl, y_wing[0] + DRUCK_GROSS, DRUCK_GROSS + h_tt + tt_dach_hub + 0.1]);
+}
+module druck_test_box() {   // Tür im rechten Flügel (Straßenseite) mit Podest und Treppe; links/oben TEST_RAND_MM Mauerwerk
+    xl = TUER_X - podest_hw - TEST_RAND_MM * M / 1000;
+    xr = TUER_X + podest_hw + TEST_RAND_RECHTS_MM * M / 1000;
+    zt = z_tsp + tuer_Wo / 2 + BOGEN_BREITE + TEST_RAND_OBEN_MM * M / 1000;            // Oberkante Bogenfries + Rand
+    translate([xl, -DRUCK_GROSS, -DRUCK_GROSS]) cube([xr - xl, tuer_y + t + DRUCK_GROSS, zt + DRUCK_GROSS]);
+}
+module druck_region() {
+    if      (Druck == "Test")     druck_test_box();
+    else if (Druck == "Anbau")    druck_box(-DRUCK_GROSS, x_pav0);
+    else if (Druck == "Pavillon") druck_box(x_pav0, x_pav1);
+    else if (Druck == "Zwischen") difference() { druck_box(x_pav1, x_mb1); if (TUERMCHEN) druck_tuermchen_box(); }
+    else if (Druck == "Haupt")    union() { druck_box(x_mb1, DRUCK_GROSS); if (TUERMCHEN) druck_tuermchen_box(); }
+}
+module druck_auswahl() {
+    if (Druck == "Alles") children();
+    else intersection() { union() children(); druck_region(); }
+}
+
+scale(1000 / M) druck_auswahl() {
     // Mauerwerk (Wände, Giebel, Turm): gelber Klinker mit Fugen
     color(C_KLINKER)
     difference() {
@@ -3991,6 +4141,7 @@ scale(1000 / M) {
     if (ZIEGEL && FUGEN_GRAU)
         color(C_FUGE) difference() {
             union() { fugen_alle($teil = "mauer"); turm_gewaende(true); laterne_fugen(); }
+            hohlraeume();       // Fugen von Wänden, die es nicht mehr gibt (Innenseiten von Turm/Türmchen), schweben sonst in der Vorschau
             oeffnungen_alle();
         }
     // Betonsockel (springt vor)
@@ -4106,6 +4257,6 @@ scale(1000 / M) {
     // Anbau links: Fenster, Tür, Ziegeltreppe, Geländer
     if (ANBAU) anbau_objekte();
     // Bahnsteig auf der Gleisseite (durchsichtig)
-    if (BAHNSTEIG) bahnsteig();
-    rampe();
+    if (BAHNSTEIG && Druck == "Alles") bahnsteig();
+    if (Druck == "Alles") rampe();
 }
