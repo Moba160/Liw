@@ -87,9 +87,9 @@ STOSS_FLAECHEN = "front"; // wo Stoßfugen geschnitten werden (nur wirksam bei S
 LAIBUNG_FUGEN = true;      // Ziegelfugen auch in Laibung, Bogenleibung und Stufengewände der Öffnungen (false = schneller)
 FUGENTIEFE_MM = 0.10;     // Fugentiefe im Modell [mm]
 // Reichsformat 250 x 120 x 65 mm, Lager- und Stoßfugen 10 mm (echte Meter)
-Z_L = 0.250;  Z_B = 0.120;  Z_H = 0.065;  Z_FUGE = 0.010;
+Z_L = 0.250;  Z_B = 0.120;  Z_H = 0.067;  Z_FUGE = 0.010;   // Höhenangaben_v1: Schichthöhe 0,077 m (13 Schichten = 1 m)
 Z_PX = Z_L + Z_FUGE;      // Läufer-Rastermaß 0,26 m
-Z_PZ = Z_H + Z_FUGE;      // Schichthöhe 0,075 m (4 Schichten = 30 cm)
+Z_PZ = Z_H + Z_FUGE;      // Schichthöhe 0,077 m (13 Schichten = 1 m)
 fd   = FUGENTIEFE_MM * M / 1000;
 STOSS_V    = STOSSFUGEN && STOSS_FLAECHEN != "aus";     // Straßenseiten (Außenfläche -y)
 STOSS_REST = STOSSFUGEN && STOSS_FLAECHEN == "alle";    // alle übrigen Flächen
@@ -98,6 +98,7 @@ STOSS_REST = STOSSFUGEN && STOSS_FLAECHEN == "alle";    // alle übrigen Fläche
 // Von unten nach oben: Betonsockel, Band aus braunroten Ziegeln, gelbes Mauerwerk.
 // Sockel und Band stehen vor der gelben Wandfläche vor (Maße im Modell in mm).
 SOCKEL              = true;   // grauer Betonsockel
+ANN_SOCKEL          = false;  // Betonsockel auch am Anbau? false = kein grauer Sockel am Anbau (Höhe des Anbaus unverändert)
 SOCKEL_HOEHE_MM     = 3.5;    // Sockelhöhe (ca. 0,30 m real)
 SOCKEL_VORSPRUNG_MM = 0.8;    // Vorsprung des Sockels vor dem gelben Mauerwerk
 BAND                = true;   // braunrotes Ziegelband über dem Sockel
@@ -134,7 +135,7 @@ TRAUFE_SCHEMA = [
     ["g", 22],
     ["r", 1], ["g", 2], ["r", 1],     // dicker roter Streifen: rot, 2 gelb, rot ...
     ["v", 1],                         // ... und ein vorspringender roter Stein
-    ["g", 27], ["r", 1], ["z", 1], ["r", 1]      // Zahnfries: Läufer, senkrechter Zahn, abschließender Läufer; darauf sitzt der grüne Dachkasten
+    ["g", 24], ["r", 1], ["z", 1], ["r", 1]      // (Höhenangaben_v1: Traufe 8,00 m, vorher 27 gelbe Reihen) Zahnfries: Läufer, senkrechter Zahn, abschließender Läufer; darauf sitzt der grüne Dachkasten
 ];
 TRAUFE_OBEN_AB     = 10;     // Index im TRAUFE_SCHEMA, ab dem das obere rote Band (r, Zahnfries, r) beginnt
 TRAUFE_BAND_OBEN   = false;  // false = KEINE glatten roten Läuferreihen (r) waagerecht um den Zahnfries (das war das Doppelband an Giebelwänden und Risalit); der Zahnfries selbst bleibt immer
@@ -170,14 +171,14 @@ TUER                     = true;
 // TUER_X (Türmitte) steht unten bei WAND_MITTE, weil es x_end braucht (Variablen gelten erst ab ihrer Zeile)
 TUER_BREITE              = 1.40;    // lichte Breite der inneren Öffnung (zwei Flügel)
 TUER_BOGEN_SCHMAL        = false;   // Bogen über der Tür: false = Längsseiten radial, true = Schmalseiten
-TUER_FLUEGELHOEHE        = 2.60;    // Türflügel von Podestoberkante bis Kämpfer
+TUER_FLUEGELHOEHE        = 2.74;    // Türflügel von Podestoberkante bis Kämpfer (Höhenangaben_v1: Scheitel Bogenfries 4,69 m)
 TUER_KAEMPFER            = 0.12;    // Kämpfer zwischen Flügeln und Oberlicht
 TUER_OBERLICHT_GERADE    = 0.15;    // gerader Teil des Oberlichts unter dem Halbkreis
 TUERSCHILD               = true;    // Klinkenschild mit Schlüsselloch (linker Flügel)
 TUERSCHILD_B             = 0.07;    // Breite des Schildes (sitzt auf dem Mittelstil)
 TUERSCHILD_H             = 0.28;    // Höhe des Schildes
 KLINKE_HOEHE             = 0.95;    // Höhe der Klinke über der Podestoberkante
-PODEST_SCHICHTEN         = 5;       // Podestoberkante nach so vielen Ziegelreihen über dem Sockel
+PODEST_SCHICHTEN         = 4;       // Podestoberkante nach so vielen Ziegelreihen über dem Sockel
 PODEST_TIEFE             = 1.00;    // Tiefe des Podests vor der Wand
 PODEST_UEBERSTAND        = 0.45;    // Podest/Treppe seitlich über die Öffnung hinaus
 TREPPE_STEIGUNGEN        = 4;       // Stufen vom Boden bis zum Podest (= Anzahl Steigungen)
@@ -222,7 +223,7 @@ SCHRIFT_FONT             = "UnifrakturMaguntia";   // altdeutsche Schrift, muss 
                                                    // "UnifrakturMaguntia" / "UnifrakturCook"; Windows: "Old English Text MT")
 SCHRIFT_BREITE           = 5.6;     // Breite des Schriftzugs [m real]
 SCHRIFT_HOEHE            = 0.46;    // Höhe (Ober- bis Unterkante der Zeichen) [m real]
-SCHRIFT_Z                = 4.93;    // Mitte des Schriftzugs [m real, über Gelände]: zwischen Türbogen und rotem Streifen
+SCHRIFT_Z                = 5.03;    // Mitte des Schriftzugs [m real, über Gelände]: zwischen Türbogen und rotem Streifen
 SCHRIFT_ERHABEN_MM       = 0.5;     // Erhabenheit im Modell [mm]
 
 // ---------- Zwei schmale Fenster links und rechts der Tür ----------
@@ -244,10 +245,10 @@ z_traufe  = z_y0 + n_schema * Z_PZ;      // Oberkante Mauerwerk incl. letzter Fu
 TURM_FENSTER_ZEILEN      = 15;                     // Fensterhöhe in Ziegelreihen (lichte Höhe 15 Schichten - Fuge)
 TURM_FENSTER_PAAR_WI     = 2 * Z_L + Z_FUGE;       // lichte Weite der Paarfenster: 2 Läufer (0,51 m)
 TURM_FENSTER_EINZEL_WI   = 1.5 * Z_L + Z_FUGE;     // lichte Weite des schmalen Einzelfensters: anderthalb Läufer (0,385 m)
-TURM_EINZEL_ZEILEN       = 18;                     // Höhe des Einzelfensters in Ziegelreihen (nach Foto schlanker als die Paarfenster)
-TURM_EINZEL_ABSTAND      = 17;                     // Ziegelreihen zwischen Oberkante des unteren Fensterpaares und Unterkante des Einzelfensters
+TURM_EINZEL_ZEILEN       = 15;                     // Höhe des Einzelfensters in Ziegelreihen (nach Foto schlanker als die Paarfenster)
+TURM_EINZEL_ABSTAND      = 14;                     // Ziegelreihen zwischen Oberkante des unteren Fensterpaares und Unterkante des Einzelfensters
 TURM_EINZEL_GEWAENDE     = Z_PX / 2;               // Gewände rund um das Einzelfenster: halbe Ziegelbreite (Halbziegel + Fuge = 0,13 m)
-TURM_STURZ_TIEFER        = 1;                      // Sturz des Einzelfensters um so viele Reihen tiefer (verkürzt das Gewände oben)
+TURM_STURZ_TIEFER        = 2;                      // Sturz des Einzelfensters um so viele Reihen tiefer (verkürzt das Gewände oben)
 TURM_GEWAENDE_TIEFE      = 0.04;                   // das Gewände ist um dieses Maß [m real] gegenüber der Wandfläche zurückgesetzt
 TURM_FENSTER_ABSTAND     = Z_PX;                   // Mauerwerk zwischen den beiden Fenstern eines Paares: 1 Läufer (+ Fuge)
 TURM_STURZ_ZEILEN        = 3;                      // Höhe des Sturzes in Ziegelreihen (hochkant gestellte Läufer)
@@ -256,12 +257,12 @@ TURM_VERGLASUNG          = FENSTER_VERGLASUNG;     // wie bei den übrigen Fenst
 // Lage: erste Ziegelreihe (k, gezählt ab Beginn des gelben Mauerwerks) der Fensteröffnung
 TURM_K_UNTEN             = lauf_n(TRAUFE_SCHEMA, erster_rot(TRAUFE_SCHEMA));   // unteres Paar: Unterkante auf Höhe des unteren roten Streifens (Reihe 21)
 TURM_K_EINZEL            = TURM_K_UNTEN + TURM_FENSTER_ZEILEN + TURM_EINZEL_ABSTAND;   // Einzelfenster: mittig über dem unteren Paar
-TURM_OBEN_ABSTAND        = 16;                     // Ziegelreihen zwischen Oberkante der Einzelfensteröffnung und der roten Reihe (Sohlbank) des oberen Paares
+TURM_OBEN_ABSTAND        = 17;                     // Ziegelreihen zwischen Oberkante der Einzelfensteröffnung und der roten Reihe (Sohlbank) des oberen Paares
 TURM_K_BANK              = TURM_K_EINZEL + TURM_EINZEL_ZEILEN + TURM_OBEN_ABSTAND;   // Reihe der roten Sohlbank des oberen Paares
 TURM_K_OBEN              = TURM_K_BANK + 1;        // oberes Paar sitzt direkt auf der roten Reihe (15 Reihen lichte Höhe)
 TURM_OBEN_GEWAENDE       = Z_PX / 2;               // zurückgesetztes Gewände rund um das obere Paar: halbe Ziegelbreite
 TURM_BANK                = true;                   // rote Ziegelreihe (Sohlbank) unter dem oberen Paar, springt leicht vor
-TURM_K_SEITE             = 133;                    // Paar auf den Seitenflächen (links/hinten, über den Dächern; unverändert)
+TURM_K_SEITE             = 129;                    // Paar auf den Seitenflächen (links/hinten, über den Dächern; unverändert)
 // Musterverschiebung der beiden roten Streifen ("rot, 2 gelb, rot", Schemaeinträge TURM_STREIFEN_IDX) auf der
 // Turmvorderseite: sie weichen dem unteren Fensterpaar aus, knicken um TURM_MUSTER_VERSCHIEBUNG Reihen nach unten,
 // laufen unter dem Fensterpaar durch und knicken auf der anderen Seite wieder hoch (Fenster nach Foto).
@@ -271,9 +272,9 @@ TURM_STREIFEN_IDX        = [1, 3];                 // Einträge im TRAUFE_SCHEMA
 
 // ---------- Turmvorderseite oben: Uhr, Rollschicht, rotes Band (alle Maße in Ziegelreihen, Zählung ab Oberkante der lichten Fensteröffnung des oberen Paares) ----------
 TURM_K_LICHT_OBEN  = TURM_K_OBEN + TURM_FENSTER_ZEILEN;   // erste Reihe über der lichten Oberkante des oberen Fensterpaares
-TURM_UHR_ABSTAND   = 8;     // Reihen zwischen lichter Fensteroberkante und Unterkante der Uhr
+TURM_UHR_ABSTAND   = 9;     // Reihen zwischen lichter Fensteroberkante und Unterkante der Uhr
 TURM_UHR_ZEILEN    = 14;    // Durchmesser der Uhr in Reihen (inkl. rotem Ziegelring)
-TURM_ROLL_ABSTAND  = 34;    // Reihen zwischen lichter Fensteroberkante und Unterkante der Rollschicht
+TURM_ROLL_ABSTAND  = 35;    // Reihen zwischen lichter Fensteroberkante und Unterkante der Rollschicht
 TURM_ROLL_ZEILEN   = 3;     // Höhe der Rollschicht in Reihen (hochkant gestellte Läufer, wie der Sturz)
 TURM_BAND2_ABSTAND = 5;     // Reihen zwischen rotem Band und Unterkante der Rollschicht
 TURM_BAND_OBEN     = true;  // rotes Ziegelband unter der Rollschicht
@@ -412,7 +413,7 @@ y_ann  = [1.21, y_pav[1]]; // Aufmaß z2 = 1,21 (Front, Straßenseite) bis Rück
 y_anns = y_ann[0] + ANN_TIEFE_VORN;   // Front des zurückspringenden linken Teils
 
 // ---------- Höhen (z) ----------
-ANN_TRAUFE_REIHEN = 34;   // Traufkante des Anbaus: Oberkante der letzten Ziegelreihe, gezählt ab Beginn des gelben Mauerwerks.
+ANN_TRAUFE_REIHEN = 27;   // Traufkante des Anbaus: Oberkante der letzten Ziegelreihe, gezählt ab Beginn des gelben Mauerwerks.
                           // Nach Foto: Die Unterkante des braunen Dachkastens (tiefste Kante, ca. 0,27 m unter dem Wandkopf) liegt 5 Reihen über dem
                           // zweiten roten Streifen des Pavillons (Reihe 24, Oberkante bei 25 Reihen) = 30 Reihen -> Wandkopf bei 30 + 3,6 = 34 Reihen
 h_ann   = z_y0 + ANN_TRAUFE_REIHEN * Z_PZ - Z_FUGE;   // Anbau: Wandkopf = Traufkante, umlaufend waagerecht (auf dem Ziegelraster)
@@ -422,7 +423,7 @@ o_ann   = 0.5;     // Anbau: Dachüberstand
 // von der Walmspitze links bis zum Pavillon, nur das linke Ende ist abgewalmt. Die Längsfläche zur Straße fällt bis zur Traufhöhe des
 // Türanbaus (linker, zurückspringender Teil); davor, über dem vorderen Teil, schließt sich ein leicht zur Vorderkante abfallendes
 // Flachdach an.
-ANN_DACH_NEIGUNG   = 10;     // Neigung der geneigten Flächen (rückwärtige Längsfläche und Walm links) [Grad]
+ANN_DACH_NEIGUNG   = 9;      // Neigung der geneigten Flächen (rückwärtige Längsfläche und Walm links) [Grad]
 ANN_FIRST_ANTEIL   = 0.5;    // Lage des Firsts in der Tiefe des hinteren Teils, von der Rückwand aus gesehen (0,5 = Mitte)
 ANN_FLACH_ABFALL   = 0.10;   // Flachdach: Höhenunterschied der Oberseite zwischen Anschluss an die Längsfläche und Vorderkante [m real]
 ANN_FLACH_RAND     = 0.08;   // Flachdach: Dicke an der Vorderkante. Die Unterseite des Flachdachs ist waagerecht und liegt auf dem Wandkopf, nur die Oberseite ist geneigt
@@ -442,7 +443,7 @@ ZW_FENSTER_WI          = TUER_BREITE;     // lichte Weite der Fenster (wie die T
 ZW_BOGEN_BREITE        = BOGEN_BREITE;    // Bogenfries wie bei den Türen (ein Läufer radial)
 ZW_BOGEN_SCHMAL        = TUER_BOGEN_SCHMAL;
 ZW_SOCKEL_REIHEN       = 11;              // Rücksprung des Gewändes im roten Sockelband, in Ziegelreihen
-ZW_GELB_UEBER_FENSTER  = 10;              // gelbe Reihen zwischen Fensterscheitel und Zahnfries
+ZW_GELB_UEBER_FENSTER  = 8;               // gelbe Reihen zwischen Fensterscheitel und Zahnfries
 ZW_GELB_OBEN           = 1;               // gelbe Schlussreihe über dem Zahnfries (wie im Hauptgebäude)
 ZW_STREIFEN_UNTEN      = true;            // die ersten roten Streifen des Hauptgebäudes laufen auch hier durch
 ZW_QUERSPROSSEN        = 1;               // waagerechte Sprossen im geraden Teil des Fensters (nur Giebel-/OG-Fenster)
@@ -493,7 +494,8 @@ PAV_RUECK_TUER         = true;             // ... aber die mittlere Öffnung ist
 PAV_RUECK_STUFE        = true;             // Betonstufe vor der Tür (Schwelle liegt knapp über dem Bahnsteig)
 PAV_ZIERFRIES          = true;             // Bogenfries: umlaufend, also auch auf der Gleisseite
 PAV_IDX                = 1;                // Index des Pavillons in bloecke_liste
-PAV_GELB_UEBER_FENSTER = 10;               // gelbe Reihen zwischen Fensterscheitel und Zierfries
+PAV_GELB_UEBER_FENSTER = 8;                // gelbe Reihen zwischen Fensterscheitel und Zierfries
+PAV_GELB_OBEN          = 2;                // gelbe Reihen über dem roten Zierfries bis zur Traufe (Höhenangaben_v1: rotes Band 6,15 bis 6,53 m, Traufe 6,68 m)
 ZF_ZEILEN              = 10;               // Höhe des Zierfrieses in Ziegelreihen
 ZF_KONSOLEN_ZEILEN     = 3;                // Konsole: gestufte Reihen unter dem Bogenansatz
 ZF_KONSOLE_B           = 0.30;             // Breite der obersten Konsolenreihe [m real]
@@ -514,7 +516,7 @@ k_pav_r1   = k_pav_g1 + 1;                         // 1. rote Reihe über Bogenf
 k_pav_z    = k_pav_r1 + 1;                         // Start roter Zahnfries (3 Schichten)
 k_pav_r2   = k_pav_z + ZAHN_SCHICHTEN;             // 2. rote Reihe über Zahnfries
 k_pav_g2   = k_pav_r2 + 1;                         // Start der 3 gelben Reihen
-k_pav_top  = k_pav_g2 + 3;                         // Oberkante des Mauerwerks (Traufe)
+k_pav_top  = k_pav_g2 + PAV_GELB_OBEN;                         // Oberkante des Mauerwerks (Traufe)
 
 h_pav_zf   = z_y0 + k_pav_top * Z_PZ - Z_FUGE;     // Traufe = Oberkante der 3 gelben Ziegelreihen
 // Walmdach des Pavillons (nach Maßskizze, gestrichelte Dachlinien): der First läuft 90° zur Gleisachse, also in y-Richtung
@@ -3310,13 +3312,13 @@ module tt_wand() { translate([x_tt0, tt_yc, 0]) rotate([0, 0, -90]) children(); 
 
 // Fenster: Sohle auf dem zweiten roten Streifen, Scheitel des Bogenfrieses unter der Reihe TT_FENSTER_K_OBEN
 // (im Foto sitzt es deutlich tiefer als die Fenster im Mittelrisalit).
-TT_FENSTER_K_SOHLE = tt_k_streifen;     // erste gelbe Reihe über dem zweiten roten Streifen (Reihe 25)
-TT_FENSTER_K_OBEN  = 51;
+TT_FENSTER_K_SOHLE = tt_k_streifen + 3;     // erste gelbe Reihe über dem zweiten roten Streifen (Reihe 25)
+TT_FENSTER_K_OBEN  = 52;
 tt_fsil = z_y0 + TT_FENSTER_K_SOHLE * Z_PZ;
 tt_ftop = z_y0 + TT_FENSTER_K_OBEN * Z_PZ - Z_FUGE;
 tt_fsp  = tt_ftop - FENSTER_BOGEN_BREITE - f_Wo / 2;
 // Tür (nach Foto): gerade Tür mit Sturz aus hochkant gestellten Ziegeln, unten Füllung, oben Glasfläche mit Sprosse
-TT_TUER_K_OBEN   = 15;                  // Oberkante der Öffnung unter Ziegelreihe 15 (ab Beginn des gelben Mauerwerks)
+TT_TUER_K_OBEN   = 14;                  // Oberkante der Öffnung unter Ziegelreihe 15 (ab Beginn des gelben Mauerwerks)
 TT_TUER_FUELLUNG = 0.90;                // Höhe der geschlossenen Füllung über der Schwelle
 TT_TUER_SPROSSEN = 1;                   // waagerechte Sprossen in der Glasfläche
 tt_tur_top = z_y0 + TT_TUER_K_OBEN * Z_PZ - Z_FUGE;
@@ -3771,20 +3773,20 @@ module zw_zahnfries(z0, z1, j0) {
 ANN_F_B       = 1.30;    // Gitterfenster in der Front: lichte Breite (am Foto gemessen: 1,29 / 1,35 / 1,32 m)
 ANN_F_ABSTAND = 2.78;    // Mitte zu Mitte (Foto: 2,75 und 2,81 m)
 ANN_F_VERSATZ = 0.45;    // mittleres Fenster liegt um so viel rechts (zum Pavillon) von der Mitte des vorderen Teils (Foto: Mitten bei 2,16 / 4,91 / 7,73 m von der linken Kante)
-ANN_F_SOHLE   = 1.55;    // Sohle über Gelände (Foto: ca. 1,5 bis 1,6 m; wird ins Ziegelraster gerundet)
+ANN_F_SOHLE   = 1.686;   // Sohle über Gelände (Foto: ca. 1,5 bis 1,6 m; wird ins Ziegelraster gerundet)
 ANN_F_ZEILEN  = 23;      // Höhe in Ziegelreihen (Foto: ca. 1,7 m = 22,5 Reihen)
 ANN_S_B       = 0.9;     // seitliches Fenster in der Sprungwand des vorderen Teils: Breite
-ANN_S_SOHLE   = 3.0;     // Sohle (hoch gelegen)
-ANN_S_ZEILEN  = 12;      // Höhe in Ziegelreihen
+ANN_S_SOHLE   = 2.69;    // Sohle (hoch gelegen)
+ANN_S_ZEILEN  = 9;       // Höhe in Ziegelreihen
 ANN_W_B       = 0.9;     // Gitterfenster in der linken Giebelwand: Breite
 ANN_W_SOHLE   = 2.0;     // Sohle
-ANN_W_ZEILEN  = 20;      // Höhe in Ziegelreihen
+ANN_W_ZEILEN  = 17;      // Höhe in Ziegelreihen
 ANN_W_Y       = 2.0;     // Fenstermitte in der linken Giebelwand, gemessen ab der Front des linken Teils nach hinten
 ANN_T_B       = 0.90;    // Tür: lichte Breite
 ANN_T_X       = ANN_LINKS / 2;   // Türmitte, gemessen ab der linken Kante des linken Teils (mittig)
-ANN_T_K_OBEN  = 12;      // Oberkante der Tür unter Ziegelreihe 12 (ab Beginn des gelben Mauerwerks)
+ANN_T_K_OBEN  = 9;       // Oberkante der Tür unter Ziegelreihe 12 (ab Beginn des gelben Mauerwerks)
 ANN_T_FUELLUNG = 0.95;   // geschlossene Füllung unten im Türblatt
-ANN_PODEST_ZEILEN     = 6;      // Podest: Höhe in Ziegelreihen
+ANN_PODEST_ZEILEN     = 7;      // Podest: Höhe in Ziegelreihen
 ANN_PODEST_TIEFE      = 1.0;    // Tiefe des Podests vor der Wand
 ANN_PODEST_HW         = 0.75;   // halbe Breite von Podest und Treppe
 ANN_TREPPE_STEIGUNGEN = 3;      // Steigungen vom Boden bis zum Podest (je 2 Ziegelreihen)
@@ -3797,8 +3799,8 @@ ANN_H_N         = 5;      // Anzahl Fenster
 ANN_H_B         = 0.70;   // lichte Breite (Foto: ca. 0,69 m, aus der Ziegellänge)
 ANN_H_RAND_PAV  = 1.60;   // Abstand des ersten Fensters zur Pavillonwand (bis Fensterkante); Foto: ca. 0,8 Fensterabstände
 ANN_H_RAND_GIE  = 0.90;   // Abstand des letzten Fensters zur Giebelecke (x_ann0); Foto: ca. 0,45 Fensterabstände
-ANN_H_ZEILEN_BS = 21;     // Fensterunterkante: Ziegelreihen über dem Bahnsteig (Foto: ca. 20 Reihen bis zur Unterkante der Rollschicht-Bank, plus Bank)
-ANN_H_ZEILEN    = 16;     // Höhe der Fensteröffnung in Ziegelreihen (Foto: ca. 16 Reihen = 1,2 m)
+ANN_H_ZEILEN_BS = 22;     // Fensterunterkante: Ziegelreihen über dem Bahnsteig (Foto: ca. 20 Reihen bis zur Unterkante der Rollschicht-Bank, plus Bank)
+ANN_H_ZEILEN    = 17;     // Höhe der Fensteröffnung in Ziegelreihen (Foto: ca. 16 Reihen = 1,2 m)
 ANN_H_ZEILEN_TR = 8;      // Ziegelreihen zwischen Traufkante (Wandkopf) und Oberkante der Fensteröffnung (der 3-reihige Sturz sitzt darin)
 ANN_H_BANK_VOR  = 0.06;   // Vorsprung der Rollschicht-Fensterbank vor der Wand [m real]
 // u wird von der Pavillonseite (x_pav0) nach links (Giebel x_ann0) gemessen
@@ -4148,7 +4150,7 @@ scale(1000 / M) druck_auswahl() {
     if (SOCKEL)
         color(C_BETON)
         difference() {
-            vorsprung(ps, 0, zs);
+            vorsprung(ps, 0, zs, ausser = ANN_SOCKEL ? [] : ANN_IDX);
             hohlraeume();
             turm_oeffnungen();
             if (RAMPE && bs_h > 0)      // an der rechten Giebelwand ersetzt der schräge Sockelkeil (rampen_sockel) den flachen Sockel
@@ -4161,7 +4163,7 @@ scale(1000 / M) druck_auswahl() {
         color(C_BETON)
         difference() {
             intersection() {
-                vorsprung(ps, bs_h, bs_h + zs);
+                vorsprung(ps, bs_h, bs_h + zs, ausser = ANN_SOCKEL ? [] : ANN_IDX);
                 union() {   // Rückwände von Anbau, Pavillon, Hauptgebäude (bei y_ann[1]) und gleisseitiger Risalit; Zwischengebäude 1 m zurück
                     translate([x_ann0 - 1, y_ann[1] - 0.001, -1]) cube([x_end - x_ann0 + 2, BAHNSTEIG_TIEFE + 1, 100]);
                     translate([x_pav1 - 0.01, y_wing[1] - 0.001, -1]) cube([x_mb1 - x_pav1 + 0.02, y_ann[1] - y_wing[1], 100]);
