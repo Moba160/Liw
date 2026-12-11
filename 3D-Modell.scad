@@ -68,6 +68,7 @@ C_STURZ    = [0.80, 0.52, 0.30];   // Fenstersturz (hochkant gestellte Ziegel, e
 C_ROLL     = [0.72, 0.27, 0.18];   // Rollschicht: ziegelrot
 C_HOLZ     = [0.20, 0.40, 0.28];   // grünes Holz (Balken über der Laterne)
 C_ZTREPPE  = C_ROLL;               // Ziegeltreppe des Anbaus: ziegelrot
+C_EISEN    = [0.21, 0.22, 0.25];   // Eisentür (Kellertür): schwarzgrau
 
 // ---------- Ziegelstruktur ----------
 ZIEGEL        = true;     // Fugen darstellen? false = glatte Flächen (schnellste Vorschau).
@@ -3636,7 +3637,7 @@ module pav_rueck_objekte()    { rueck_objekte(pav_xm, y_pav[1], PAV_RUECK_TUER, 
 module zw_rueck_oeffnungen()  { rueck_oeffnungen(zw_xm, y_wing[1], ZW_RUECK_TUER); }
 module zw_rueck_objekte()     { rueck_objekte(zw_xm, y_wing[1], ZW_RUECK_TUER, ZW_RUECK_STUFE); }
 
-// Rechter Flügel des Hauptgebäudes, Gleisseite (Rückwand y_main[1]): Fenster, Tür, Fenster auf dem Wandstück zwischen
+// Rechter Flügel des Hauptgebäudes, Gleisseite (Rückwand y_main[1]): zwei Türen im EG (RW_RUECK_ZWEI_TUEREN; sonst Fenster, Tür, Fenster) auf dem Wandstück zwischen
 // dem gleisseitigen Mittelrisalit und der Giebelwand bei x_end (von der Gleisseite gesehen liegt es links vom Risalit).
 // Fensterform wie an der Straßenseite des Pavillons (Nische mit Ausfachung im roten Sockelband).
 // Die Kombination steht bewusst NICHT mittig: Neben dem Risalit bleibt nur ein schmaler Rand (RW_RUECK_RAND_INNEN, ein
@@ -3647,8 +3648,28 @@ RW_RUECK_STUFE      = true;
 RW_RUECK_ABSTAND    = PAV_FENSTER_ABSTAND;   // Mitte zu Mitte
 RW_RUECK_RAND_INNEN = RIS_PFEILER;           // Mauerwerk zwischen Risalit und der ersten Öffnung (bis Nischenkante)
 rw_xm = ris_h_x1 + RW_RUECK_RAND_INNEN + tuer_Wo / 2 + RW_RUECK_ABSTAND;   // Mitte der Tür
-module rw_rueck_oeffnungen() { rueck_oeffnungen(rw_xm, y_main[1], RW_RUECK_TUER, RW_RUECK_ABSTAND); }
-module rw_rueck_objekte()    { rueck_objekte(rw_xm, y_main[1], RW_RUECK_TUER, RW_RUECK_STUFE, RW_RUECK_ABSTAND); }
+// Gleisseite des rechten Flügels (im Blick von den Gleisen links vom Risalit): wie am linken Flügel nur ZWEI Türen im EG
+// (keine Fenster, keine mittlere Öffnung), in den Achsen u = -RW_RUECK_ABSTAND und +RW_RUECK_ABSTAND um rw_xm, also senkrecht
+// unter den beiden Fenstern des 1. OG (siehe og_fluegel). false: wieder Fenster, Tür, Fenster.
+RW_RUECK_ZWEI_TUEREN = true;
+module rw_rueck_oeffnungen() {
+    if (RW_RUECK_ZWEI_TUEREN)
+        pav_rueck(rw_xm, y_main[1]) for (u = [-RW_RUECK_ABSTAND, RW_RUECK_ABSTAND])
+            rb_oeffnung(u, 0, tuer_Wi, z_pod, z_tsp);
+    else
+        rueck_oeffnungen(rw_xm, y_main[1], RW_RUECK_TUER, RW_RUECK_ABSTAND);
+}
+module rw_rueck_objekte() {
+    if (RW_RUECK_ZWEI_TUEREN)
+        pav_rueck(rw_xm, y_main[1]) for (u = [-RW_RUECK_ABSTAND, RW_RUECK_ABSTAND]) {
+            tuer_einzel(u, 0, true);
+            if (RW_RUECK_STUFE)
+                color(C_BETON) translate([u - tuer_Wo / 2 - 0.25, -0.40, 0])
+                    cube([tuer_Wo + 0.50, 0.42, z_pod]);
+        }
+    else
+        rueck_objekte(rw_xm, y_main[1], RW_RUECK_TUER, RW_RUECK_STUFE, RW_RUECK_ABSTAND);
+}
 
 // Linker Flügel des Hauptgebäudes, Gleisseite (Rückwand y_main[1]): dieselbe Kombination, spiegelbildlich zum rechten Flügel.
 // Das Wandstück reicht von der Giebelwand x_lw0 bis zum gleisseitigen Risalit (ris_h_x0) und ist wie beim rechten Flügel 6,70 m
@@ -3660,8 +3681,27 @@ LW_RUECK_STUFE      = true;
 LW_RUECK_RAND       = Z_PX / 2;                         // Rand innen und außen: ein Halbziegel (Wandstück nur noch e1 = 5,59 m breit)
 LW_RUECK_ABSTAND    = (ris_h_x0 - x_lw0 - 2 * LW_RUECK_RAND - tuer_Wo) / 2;   // Mitte zu Mitte, so dass Fenster-Tür-Fenster auf das Wandstück passen
 lw_xm = ris_h_x0 - LW_RUECK_RAND - tuer_Wo / 2 - LW_RUECK_ABSTAND;   // Mitte der Tür
-module lw_rueck_oeffnungen() { rueck_oeffnungen(lw_xm, y_main[1], LW_RUECK_TUER, LW_RUECK_ABSTAND); }
-module lw_rueck_objekte()    { rueck_objekte(lw_xm, y_main[1], LW_RUECK_TUER, LW_RUECK_STUFE, LW_RUECK_ABSTAND); }
+// Gleisseite des linken Flügels: nur ZWEI Türen (keine Fenster, keine mittlere Öffnung), mittig unter den beiden Fenstern des
+// 1. OG (gleiche Achsen u = -LW_RUECK_ABSTAND und +LW_RUECK_ABSTAND um lw_xm, siehe og_fluegel). false: wieder Fenster, Tür, Fenster.
+LW_RUECK_ZWEI_TUEREN = true;
+module lw_rueck_oeffnungen() {
+    if (LW_RUECK_ZWEI_TUEREN)
+        pav_rueck(lw_xm, y_main[1]) for (u = [-LW_RUECK_ABSTAND, LW_RUECK_ABSTAND])
+            rb_oeffnung(u, 0, tuer_Wi, z_pod, z_tsp);
+    else
+        rueck_oeffnungen(lw_xm, y_main[1], LW_RUECK_TUER, LW_RUECK_ABSTAND);
+}
+module lw_rueck_objekte() {
+    if (LW_RUECK_ZWEI_TUEREN)
+        pav_rueck(lw_xm, y_main[1]) for (u = [-LW_RUECK_ABSTAND, LW_RUECK_ABSTAND]) {
+            tuer_einzel(u, 0, true);
+            if (LW_RUECK_STUFE)
+                color(C_BETON) translate([u - tuer_Wo / 2 - 0.25, -0.40, 0])
+                    cube([tuer_Wo + 0.50, 0.42, z_pod]);
+        }
+    else
+        rueck_objekte(lw_xm, y_main[1], LW_RUECK_TUER, LW_RUECK_STUFE, LW_RUECK_ABSTAND);
+}
 
 // ------------------------------------------------------------
 // Gleisseite, 1. OG von linkem und rechtem Flügel (Rückwand y_main[1]): je zwei Fenster wie im gleisseitigen
@@ -3781,15 +3821,15 @@ ANN_S_ZEILEN  = 9;       // Höhe in Ziegelreihen
 ANN_W_B       = 0.9;     // Gitterfenster in der linken Giebelwand: Breite
 ANN_W_SOHLE   = 2.0;     // Sohle
 ANN_W_ZEILEN  = 17;      // Höhe in Ziegelreihen
-ANN_W_Y       = 2.0;     // Fenstermitte in der linken Giebelwand, gemessen ab der Front des linken Teils nach hinten
+ANN_W_Y       = 1.7;     // Fenstermitte in der linken Giebelwand, gemessen ab der Front des linken Teils nach hinten (Grundrisszeichnung: ca. 1,7 m)
 ANN_T_B       = 0.90;    // Tür: lichte Breite
 ANN_T_X       = ANN_LINKS / 2;   // Türmitte, gemessen ab der linken Kante des linken Teils (mittig)
 ANN_T_K_OBEN  = 9;       // Oberkante der Tür unter Ziegelreihe 12 (ab Beginn des gelben Mauerwerks)
 ANN_T_FUELLUNG = 0.95;   // geschlossene Füllung unten im Türblatt
-ANN_PODEST_ZEILEN     = 7;      // Podest: Höhe in Ziegelreihen
-ANN_PODEST_TIEFE      = 1.0;    // Tiefe des Podests vor der Wand
+ANN_PODEST_ZEILEN     = 8;      // Podest: Höhe in Ziegelreihen (Zeichnung: Podest und 3 Stufen = 4 Steigungen zu je 2 Reihen)
+ANN_PODEST_TIEFE      = 0.70;   // Tiefe des Podests vor der Wand (Zeichnung: ca. 0,7 m; Gesamtlänge Podest + 3 Stufen = 1,6 m)
 ANN_PODEST_HW         = 0.75;   // halbe Breite von Podest und Treppe
-ANN_TREPPE_STEIGUNGEN = 3;      // Steigungen vom Boden bis zum Podest (je 2 Ziegelreihen)
+ANN_TREPPE_STEIGUNGEN = 4;      // Steigungen vom Boden bis zum Podest (je 2 Ziegelreihen)
 ANN_TREPPE_AUFTRITT   = 0.30;
 ANN_GEL_HOEHE         = 0.90;   // Geländerhöhe über Podest / Stufen
 
@@ -3801,6 +3841,7 @@ ANN_H_RAND_PAV  = 1.60;   // Abstand des ersten Fensters zur Pavillonwand (bis F
 ANN_H_RAND_GIE  = 0.90;   // Abstand des letzten Fensters zur Giebelecke (x_ann0); Foto: ca. 0,45 Fensterabstände
 ANN_H_ZEILEN_BS = 22;     // Fensterunterkante: Ziegelreihen über dem Bahnsteig (Foto: ca. 20 Reihen bis zur Unterkante der Rollschicht-Bank, plus Bank)
 ANN_H_ZEILEN    = 17;     // Höhe der Fensteröffnung in Ziegelreihen (Foto: ca. 16 Reihen = 1,2 m)
+ANN_STURZ       = false;  // Sturz über Tür und Fenstern des Anbaus (false: es gibt keinen Sturz)
 ANN_H_ZEILEN_TR = 8;      // Ziegelreihen zwischen Traufkante (Wandkopf) und Oberkante der Fensteröffnung (der 3-reihige Sturz sitzt darin)
 ANN_H_BANK_VOR  = 0.06;   // Vorsprung der Rollschicht-Fensterbank vor der Wand [m real]
 // u wird von der Pavillonseite (x_pav0) nach links (Giebel x_ann0) gemessen
@@ -3849,11 +3890,13 @@ module ann_sturz(u, wi, zs0) {
         for (i = [1 : n - 1])
             translate([u - Ws/2 + i * bp - Z_FUGE, zs0, pbog - fd]) cube([Z_FUGE, hs, fd + eps]);
     }
-    color(C_STURZ) difference() {
-        translate([u - Ws/2, zs0, -0.02]) cube([Ws, hs, pbog + 0.02]);
-        if (ZIEGEL) fg();
+    if (ANN_STURZ) {
+        color(C_STURZ) difference() {
+            translate([u - Ws/2, zs0, -0.02]) cube([Ws, hs, pbog + 0.02]);
+            if (ZIEGEL) fg();
+        }
+        if (ZIEGEL && FUGEN_GRAU) color(C_FUGE) fg();
     }
-    if (ZIEGEL && FUGEN_GRAU) color(C_FUGE) fg();
 }
 
 // Fensterbank als Rollschicht: Ziegel auf der hohen Kante (Höhe Z_B), Kopfseite Z_H breit zeigt nach vorn, Oberkante = Fensterunterkante
@@ -3949,6 +3992,102 @@ module ann_gelaender() {
                 linear_extrude(GEL_DICKE) gel_flaeche(pts, hh, rz + 0.05);
 }
 
+
+// ============================================================
+// Kellerabgang am Anbau, außen an der Giebelwand des linken Teils (-x)
+// Nach der Grundrisszeichnung (proportional vermessen, Maßstab über a = 1,82 m und b = 8,97 m): Schacht ca. 1,0 m breit
+// (lichte Weite), Seitenwände ca. 0,25 m, zehn Stufen mit ca. 0,25 m Auftritt. Die Stufen steigen nach vorn (-y) bis zum
+// Gelände an; die erste Stufenkante liegt ca. 0,66 m hinter der Front des linken Teils, dahinter folgt die untere Plattform
+// (ca. 1,15 m tief) mit der Kellertür in der Giebelwand. Die Tiefe ergibt sich aus den Stufen: KA_STUFEN x KA_REIHEN Ziegelreihen.
+// ============================================================
+KELLERABGANG   = true;
+KA_STUFEN      = 10;      // Anzahl Steigungen vom Boden der Plattform bis zum Gelände
+KA_REIHEN      = 3;       // Steigung in Ziegelreihen (3 x 0,077 = 0,231 m), Tiefe = 10 x 0,231 = 2,31 m
+KA_AUFTRITT    = 0.25;    // Auftritt [m real] (Zeichnung: ca. 0,25 m)
+KA_B           = 1.00;    // lichte Breite des Schachts (Zeichnung: ca. 1,0 m)
+KA_WAND        = 0.25;    // Wandstärke West- und Nordwand sowie Wange vorn (Zeichnung: ca. 0,25 m)
+KA_Y_ERSTE     = 0.66;    // erste (untere) Stufenkante: so weit hinter der Front des linken Teils (nach +y)
+KA_PODEST      = 1.15;    // Tiefe der unteren Plattform bis zur Nordwand
+KA_FUND_REIHEN = 2;       // Sohlplatte unter dem Schacht [Reihen]
+KA_RAND_REIHEN = 2;       // Wände ragen so viele Reihen über das Gelände (z = 0)
+KA_T_B         = 0.80;    // Kellertür: lichte Breite
+KA_T_H         = 1.75;    // Kellertür: lichte Höhe
+KA_T_NISCHE    = 0.12;    // Das Türblatt sitzt so weit hinter der Wandfläche
+KA_T_BLATT     = 0.04;    // Dicke des Türblatts
+ka_zb  = -KA_STUFEN * KA_REIHEN * Z_PZ;            // Boden der Plattform (Sohle)
+ka_z0  = ka_zb - KA_FUND_REIHEN * Z_PZ;            // Unterkante Sohlplatte
+ka_n   = KA_STUFEN * KA_REIHEN + KA_FUND_REIHEN + KA_RAND_REIHEN;   // Reihen der Wände
+ka_x0  = x_ann0 - KA_B;                            // westliche lichte Kante
+ka_y1  = y_anns + KA_Y_ERSTE;                      // erste Stufenkante (Nordkante der ersten Stufe)
+ka_yn  = ka_y1 + KA_PODEST;                        // lichte Nordkante
+ka_ys  = ka_y1 - (KA_STUFEN - 1) * KA_AUFTRITT;    // Südende: Stufen enden hier am Gelände
+ka_yc  = (ka_y1 + ka_yn) / 2;                      // Mitte der Plattform = Mitte der Kellertür
+
+// Gemauerter Block mit Lagerfugen (Weltkoordinaten); children() werden abgezogen (Öffnungen)
+module ka_block(x0, y0, zb, bx, by, rows, c = C_ZTREPPE) {
+    h = rows * Z_PZ - Z_FUGE;
+    color(c) difference() {
+        translate([x0, y0, zb]) cube([bx, by, h]);
+        if (ZIEGEL) sch_fugen(x0, y0, bx, by, zb, rows);
+        children();
+    }
+    if (ZIEGEL && FUGEN_GRAU) color(C_FUGE) sch_fugen(x0, y0, bx, by, zb, rows);
+}
+
+// Eisentür im lokalen System (a = quer, nach rechts von außen gesehen; v = z ab Plattform; w = nach außen, 0 = Wandfläche)
+module ka_tuer() {
+    W = KA_T_B;  H = KA_T_H;  sw = 0.07;  hs = 0.025;  p = 0.14;
+    wl = -(KA_T_NISCHE + KA_T_BLATT);          // Rückseite des Blatts
+    wf = wl + KA_T_BLATT;                      // Vorderseite des Blatts (Oberfläche der Füllung)
+    vq = 0.62 * H;                             // Mitte des Querstegs
+    color(C_EISEN) {
+        translate([-W/2, 0, wl]) cube([W, H, KA_T_BLATT]);                                    // Blatt
+        difference() {                                                                          // umlaufender Steg
+            translate([-W/2, 0, wf]) cube([W, H, hs]);
+            translate([-W/2 + sw, sw, wf - eps]) cube([W - 2*sw, H - 2*sw, hs + 2*eps]);
+        }
+        translate([-W/2 + sw - eps, vq - sw/2, wf]) cube([W - 2*sw + 2*eps, sw, hs]);        // Quersteg
+        // Nietköpfe: auf der Mittellinie des Stegs, flache Kuppeln
+        na = round((W - sw) / p);  nv = round((H - sw) / p);  nq = round((W - 2*sw - p) / p);
+        for (i = [0 : na], v = [sw/2, H - sw/2])
+            translate([-W/2 + sw/2 + i * (W - sw) / na, v, wf + hs]) scale([1, 1, 0.6]) sphere(r = 0.022, $fn = 10);
+        for (j = [1 : nv - 1], a = [-(W/2 - sw/2), W/2 - sw/2])
+            translate([a, sw/2 + j * (H - sw) / nv, wf + hs]) scale([1, 1, 0.6]) sphere(r = 0.022, $fn = 10);
+        for (i = [0 : nq])
+            translate([-(W/2 - sw - p/2) + i * (W - 2*sw - p) / nq, vq, wf + hs]) scale([1, 1, 0.6]) sphere(r = 0.022, $fn = 10);
+    }
+    // Türklinke: Schild, Schaft und Hebel (zeigt zur Türmitte), auf der Schlossseite unter dem Quersteg
+    ah = W/2 - sw - 0.07;  vh = 0.50 * H;
+    color(C_SCHILD) {
+        translate([ah - 0.025, vh - 0.085, wf]) cube([0.05, 0.17, 0.012]);
+        translate([ah, vh, wf + 0.012]) cylinder(r = 0.011, h = 0.030, $fn = 12);
+        translate([ah - 0.14, vh - 0.010, wf + 0.036]) cube([0.15, 0.020, 0.020]);
+    }
+}
+
+module kellerabgang() {
+    // Sohlplatte unter Stufen und Plattform
+    color(C_BETON) translate([ka_x0 - KA_WAND, ka_ys, ka_z0])
+        cube([KA_B + 2 * KA_WAND, ka_yn + KA_WAND - ka_ys, ka_zb - ka_z0]);
+    // Stufen: Stufe k hat k Steigungen Höhe über der Sohle; die zehnte Steigung führt vom Boden der Stufe 9 ins Gelände
+    for (k = [1 : KA_STUFEN - 1])
+        ka_block(ka_x0, ka_y1 - k * KA_AUFTRITT, ka_zb, KA_B, KA_AUFTRITT, k * KA_REIHEN);
+    // Westwand, Nordwand und Wange zur Eingangstreppe hin (vor der Front des linken Teils)
+    ka_block(ka_x0 - KA_WAND, ka_ys, ka_z0, KA_WAND, ka_yn + KA_WAND - ka_ys, ka_n);
+    ka_block(ka_x0, ka_yn, ka_z0, KA_B, KA_WAND, ka_n);
+    ka_block(x_ann0, ka_ys, ka_z0, KA_WAND, y_anns - ka_ys, ka_n);
+    // Fortsetzung der Giebelwand nach unten bis zur Sohle, mit der Öffnung für die Kellertür
+    ka_block(x_ann0, y_anns, ka_z0, t, ka_yn + KA_WAND - y_anns, ka_n - KA_RAND_REIHEN, C_KLINKER)
+        translate([x_ann0 - 0.02, ka_yc - KA_T_B/2, ka_zb])
+            cube([KA_T_NISCHE + KA_T_BLATT + 0.02, KA_T_B, KA_T_H]);
+    // Sturz aus zwei Reihen hochkant gestellter Ziegel über der Öffnung (nur mit ANN_STURZ, wie bei den übrigen Öffnungen des Anbaus)
+    if (ANN_STURZ)
+        color(C_STURZ) translate([x_ann0 - 0.02, ka_yc - KA_T_B/2 - 0.12, ka_zb + KA_T_H])
+            cube([0.20, KA_T_B + 0.24, 2 * Z_PZ - Z_FUGE]);
+    // Eisentür: lokales System (a, v, w) -> Welt (x = x_ann0 - w, y = ka_yc - a, z = ka_zb + v)
+    multmatrix([[0, 0, -1, x_ann0], [-1, 0, 0, ka_yc], [0, 1, 0, ka_zb], [0, 0, 0, 1]]) ka_tuer();
+}
+
 // ---------- Bahnsteig auf der Gleisseite (durchsichtig, nur Vorschau) ----------
 BAHNSTEIG         = true;
 BAHNSTEIG_TIEFE   = 5.0;    // Tiefe (y) ab der Rückwand [m real]
@@ -3999,6 +4138,7 @@ module anbau_objekte() {
         ann_podest_treppe();
         if (GELAENDER) color(C_GELAENDER) ann_gelaender();
     }
+    if (KELLERABGANG) kellerabgang();
 }
 
 // ============================================================
