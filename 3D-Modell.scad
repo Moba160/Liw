@@ -136,7 +136,7 @@ TRAUFE_SCHEMA = [
     ["g", 22],
     ["r", 1], ["g", 2], ["r", 1],     // dicker roter Streifen: rot, 2 gelb, rot ...
     ["v", 1],                         // ... und ein vorspringender roter Stein
-    ["g", 24], ["r", 1], ["z", 1], ["r", 1]      // (Höhenangaben_v1: Traufe 8,00 m, vorher 27 gelbe Reihen) Zahnfries: Läufer, senkrechter Zahn, abschließender Läufer; darauf sitzt der grüne Dachkasten
+    ["g", 28], ["r", 1], ["z", 1], ["r", 1]      // Traufe 8,31 m = 104 Reihen (vorher 8,00 m, 24 gelbe Reihen); rotes Band Unterkante 99 Reihen = 7,92 m (Aufmaß 7,91). Zahnfries: Läufer, senkrechter Zahn, abschließender Läufer; darauf sitzt der grüne Dachkasten
 ];
 TRAUFE_OBEN_AB     = 10;     // Index im TRAUFE_SCHEMA, ab dem das obere rote Band (r, Zahnfries, r) beginnt
 TRAUFE_BAND_OBEN   = false;  // false = KEINE glatten roten Läuferreihen (r) waagerecht um den Zahnfries (das war das Doppelband an Giebelwänden und Risalit); der Zahnfries selbst bleibt immer
@@ -190,7 +190,7 @@ FENSTER                  = true;
 FENSTER_HALBZIEGEL       = 9;       // Breite ÜBER ALLES (Mauerwerksöffnung inkl. Stufengewände) in Halbziegeln
                                     // (Halbziegel = halber Läufer + Fuge); die lichte Weite ist je Seite um ein Gewände schmaler
 // FENSTER_X (Fenstermitte, standardmäßig mittig auf der Wand) steht unten bei x_end, weil es x_end braucht
-FENSTER_BOGEN_OBEN       = 0;       // Scheitel des Bogenfrieses; 0 = Unterkante der letzten gelben Reihe
+FENSTER_BOGEN_OBEN       = 7.76;    // Scheitel des Bogenfrieses der Fenster im 1. OG [m über Gelände] (Aufmaß 7,76; 0 = Unterkante der letzten gelben Reihe)
                                     // unter dem Zahnfries (aus TRAUFE_SCHEMA), sonst z in m
 FENSTER_BANK_ABSTAND     = 0;       // gelbe Reihen zwischen dem obersten roten Band (der vorspringenden "v"-Reihe)
                                     // und der Fensteröffnung; 0 = Fenster sitzt direkt auf der roten Reihe
@@ -244,12 +244,14 @@ z_traufe  = z_y0 + n_schema * Z_PZ;      // Oberkante Mauerwerk incl. letzter Fu
 // ---------- Turmfenster (nach Foto): Rechteckfenster mit Sturz aus hochkant gestellten Ziegeln ----------
 // Gemeinsame Maße aller Turmfenster
 TURM_FENSTER_ZEILEN      = 15;                     // Fensterhöhe in Ziegelreihen (lichte Höhe 15 Schichten - Fuge)
+TURM_UNTEN_ZEILEN        = 14;                     // unteres Fensterpaar: eine Reihe niedriger (Oberkante 4,46 m, Aufmaß S13)
 TURM_FENSTER_PAAR_WI     = 2 * Z_L + Z_FUGE;       // lichte Weite der Paarfenster: 2 Läufer (0,51 m)
 TURM_FENSTER_EINZEL_WI   = 1.5 * Z_L + Z_FUGE;     // lichte Weite des schmalen Einzelfensters: anderthalb Läufer (0,385 m)
 TURM_EINZEL_ZEILEN       = 15;                     // Höhe des Einzelfensters in Ziegelreihen (nach Foto schlanker als die Paarfenster)
-TURM_EINZEL_ABSTAND      = 14;                     // Ziegelreihen zwischen Oberkante des unteren Fensterpaares und Unterkante des Einzelfensters
+TURM_EINZEL_ABSTAND      = 15;                     // Ziegelreihen zwischen Oberkante des unteren Fensterpaares und Unterkante des Einzelfensters
 TURM_EINZEL_GEWAENDE     = Z_PX / 2;               // Gewände rund um das Einzelfenster: halbe Ziegelbreite (Halbziegel + Fuge = 0,13 m)
-TURM_STURZ_TIEFER        = 2;                      // Sturz des Einzelfensters um so viele Reihen tiefer (verkürzt das Gewände oben)
+TURM_STURZ_TIEFER        = 2;                      // Sturz des oberen Fensterpaares um so viele Reihen tiefer (verkürzt das Gewände oben)
+TURM_EINZEL_STURZ_TIEFER = 1;                      // dasselbe für das Einzelfenster (Sturzoberkante = Türmchen-Traufe 7,08 m, Aufmaß S28)
 TURM_GEWAENDE_TIEFE      = 0.04;                   // das Gewände ist um dieses Maß [m real] gegenüber der Wandfläche zurückgesetzt
 TURM_FENSTER_ABSTAND     = Z_PX;                   // Mauerwerk zwischen den beiden Fenstern eines Paares: 1 Läufer (+ Fuge)
 TURM_STURZ_ZEILEN        = 3;                      // Höhe des Sturzes in Ziegelreihen (hochkant gestellte Läufer)
@@ -257,7 +259,7 @@ TURM_FENSTER_QUERSPROSSEN = 1;                     // Quersprossen je Fensterrah
 TURM_VERGLASUNG          = FENSTER_VERGLASUNG;     // wie bei den übrigen Fenstern: false = durchbrochen
 // Lage: erste Ziegelreihe (k, gezählt ab Beginn des gelben Mauerwerks) der Fensteröffnung
 TURM_K_UNTEN             = lauf_n(TRAUFE_SCHEMA, erster_rot(TRAUFE_SCHEMA));   // unteres Paar: Unterkante auf Höhe des unteren roten Streifens (Reihe 21)
-TURM_K_EINZEL            = TURM_K_UNTEN + TURM_FENSTER_ZEILEN + TURM_EINZEL_ABSTAND;   // Einzelfenster: mittig über dem unteren Paar
+TURM_K_EINZEL            = TURM_K_UNTEN + TURM_UNTEN_ZEILEN + TURM_EINZEL_ABSTAND;   // Einzelfenster: mittig über dem unteren Paar
 TURM_OBEN_ABSTAND        = 17;                     // Ziegelreihen zwischen Oberkante der Einzelfensteröffnung und der roten Reihe (Sohlbank) des oberen Paares
 TURM_K_BANK              = TURM_K_EINZEL + TURM_EINZEL_ZEILEN + TURM_OBEN_ABSTAND;   // Reihe der roten Sohlbank des oberen Paares
 TURM_K_OBEN              = TURM_K_BANK + 1;        // oberes Paar sitzt direkt auf der roten Reihe (15 Reihen lichte Höhe)
@@ -324,13 +326,13 @@ function tw_ua(m)  = tw_ub(m) - Z_H;
 function tw_zk(m)  = tw_z(lauf_n(TRAUFE_SCHEMA, TURM_STREIFEN_IDX[m]));          // Unterkante des Streifens m
 
 // g = Gewändebreite (0 = keins), bank = 1: das Gewände reicht unten nur bis zur Fensterunterkante (rote Sohlbank darunter)
-function fenster_paar(k, g = 0, bank = 0) = [[-tw_c, tw_z(k), TURM_FENSTER_PAAR_WI, tw_Hh, g, bank],
-                                             [ tw_c, tw_z(k), TURM_FENSTER_PAAR_WI, tw_Hh, g, bank]];
+function fenster_paar(k, g = 0, bank = 0, h = tw_Hh) = [[-tw_c, tw_z(k), TURM_FENSTER_PAAR_WI, h, g, bank],
+                                                        [ tw_c, tw_z(k), TURM_FENSTER_PAAR_WI, h, g, bank]];
 // Eintrag: [u (seitlich von Turmmitte), z Unterkante, lichte Weite, lichte Höhe, Gewändebreite (0 = kein Gewände)]
 fenster_oben = fenster_paar(TURM_K_SEITE);                      // Seitenflächen
 fenster_voll = concat(fenster_paar(TURM_K_OBEN, TURM_OBEN_GEWAENDE, 1),   // oberes Paar mit Gewände und Sohlbank
     [[0, tw_z(TURM_K_EINZEL), TURM_FENSTER_EINZEL_WI, TURM_EINZEL_ZEILEN * Z_PZ - Z_FUGE, TURM_EINZEL_GEWAENDE, 0]],   // einzelnes schmales Fenster mit Gewände
-    fenster_paar(TURM_K_UNTEN));                                  // Fensterpaar unten
+    fenster_paar(TURM_K_UNTEN, 0, 0, TURM_UNTEN_ZEILEN * Z_PZ - Z_FUGE));   // Fensterpaar unten (eine Reihe niedriger)
 
 // ---------- Längsaufteilung (x) ----------
 // ---------- Anbau links vom Pavillon (nach Foto) ----------
@@ -351,11 +353,11 @@ x_pav0 = 0;        // linker Pavillon (Walmdach)
 x_ann1 = x_pav0 - ANN_BREITE;        // linke Kante des vorderen Teils (= rechte Kante des linken Teils)
 x_ann0 = x_ann1 - ANN_LINKS;         // linke Kante des Anbaus (linker Teil)
 x_pav1 = 7.80;     // Aufmaß c: Breite Pavillon
-// Aufmaß (Stand 20.11.2026), x-Richtung von links: Zwischengebäude d, Türmchen steht TT_UEBER_LW vor der Gleisseiten-Ecke
-// von Zwischengebäude und linkem Flügel, dann Türmchen v, Turm t, sichtbares Risalit w, rechter Flügel e2.
+// Aufmaß (Stand 20.11.2026), x-Richtung von links: Zwischengebäude d, dann (TT_UEBER_LW = 0) bündig mit der Gleisseiten-Ecke
+// von Zwischengebäude und linkem Flügel Türmchen v, Turm t, sichtbares Risalit w, rechter Flügel e2; Linker Flügel e1 = 6,78 m.
 x_mb1 = x_pav1 + 7.80;             // Aufmaß d: Breite Zwischengebäude; Ende am linken Flügel
 x_lw0 = x_mb1;                     // linkes Ende des linken Flügels (Giebelwand)
-TT_UEBER_LW = 1.19;                // Türmchen beginnt so weit links von x_lw0 (Länge x der Maßskizze)
+TT_UEBER_LW = 0;                   // Türmchen beginnt so weit links von x_lw0 (vorher 1,19 m; jetzt e1 = 6,78 m, damit e1 + g + h = x = 19,71 m)
 TT_BREITE   = 2.60;                // Aufmaß v: Breite Türmchen
 x_tt0  = x_lw0 - TT_UEBER_LW;      // linke Kante des Türmchens
 x_tow0 = x_tt0 + TT_BREITE;        // Turm: linke Kante
@@ -1566,7 +1568,7 @@ module fenster_fuellung(f) {
     }
 }
 
-function sturz_z0(f) = f[1] + (ceil((f[3] + f[4] + Z_FUGE) / Z_PZ - 0.001) - (f[4] > 0 ? TURM_STURZ_TIEFER : 0)) * Z_PZ;   // Unterkante Sturz: erste Reihe über Öffnung + Gewände, bei Fenstern mit Gewände um TURM_STURZ_TIEFER Reihen tiefer
+function sturz_z0(f) = f[1] + (ceil((f[3] + f[4] + Z_FUGE) / Z_PZ - 0.001) - (f[4] > 0 ? (f[5] == 0 ? TURM_EINZEL_STURZ_TIEFER : TURM_STURZ_TIEFER) : 0)) * Z_PZ;   // Unterkante Sturz: erste Reihe über Öffnung + Gewände, bei Fenstern mit Gewände um TURM_STURZ_TIEFER Reihen tiefer
 // erste Reihe nach dem letzten roten Streifen (r/v) unterhalb der Reihe kmax
 function rot_ende(l, kmax, i = 0, r = 0) =
     i >= len(l) ? r :
@@ -2243,8 +2245,9 @@ module hohlraeume() {
         translate([x_tt1 - t - eps, y_tow[0] + t, -1])
             cube([2*t + 2*eps, (y_main[0] + t + eps) - (y_tow[0] + t), min(h_tt, z_lat_hi + t) - t + 1]);   // bis in den Flügel: kein Wandrest (Säule) an der hinteren Türmchenecke
         // Türmchen | Zwischenbau / Linker Flügel (Rückwand des Türmchens, in zwei Teilen bei x_mb1, ohne Pfeiler dazwischen)
-        translate([x_tt0 + t, y_tt1 - t - eps, -1])
-            cube([x_mb1 - (x_tt0 + t) + eps, (y_main[0] + t + eps) - (y_tt1 - t - eps), min(h_tt, h_wing) - t + 1]);
+        if (x_mb1 > x_tt0 + t)          // nur wenn das Türmchen noch vor dem Zwischengebäude steht (TT_UEBER_LW > t)
+            translate([x_tt0 + t, y_tt1 - t - eps, -1])
+                cube([x_mb1 - (x_tt0 + t) + eps, (y_main[0] + t + eps) - (y_tt1 - t - eps), min(h_tt, h_wing) - t + 1]);
         translate([x_mb1, y_tt1 - t - eps, -1])
             cube([(x_tt1 - t) - x_mb1, (y_main[0] + t + eps) - (y_tt1 - t - eps), min(h_tt, h_main) - t + 1]);
     }
@@ -3143,12 +3146,13 @@ module schmal_objekte() {
 // Rechte Außenwand (Giebelwand, Außenfläche +x): zwei Blindfenster oben, eine Blindtür unten.
 // Blind = nur Nische, kein Durchbruch, kein Rahmen/Türblatt, keine Treppe.
 // Maße und Höhen identisch zu Fenster über der Tür (f_Wi, z_fsil, z_fsp) und zur Tür
-// (tuer_Wi, z_pod, z_tsp), also auch gleiche Stufengewände, Bogenfriese und durchlaufende
-// rote Streifen. Die Blindtür sitzt auf Höhe der Podestoberkante (ohne Podest/Treppe).
+// (tuer_Wi, z_tsp), also auch gleiche Stufengewände, Bogenfriese und durchlaufende
+// rote Streifen. Die Schwelle der Blindtür liegt bei BLIND_TUER_SCHWELLE (0,92 m), nicht auf Podesthöhe (kein Podest, keine Treppe).
 // ============================================================
 BLIND                 = true;
 BLIND_FENSTER         = true;
 BLIND_TUER            = true;
+BLIND_TUER_SCHWELLE   = 0.92;   // Blindtür: Schwelle [m über Gelände] (Aufmaß R2; die echten Türen haben Podest 0,60 m)
 BLIND_TIEFE           = 0.22;   // Gesamttiefe der Nischen ab Wandfläche [m real] (0,22 m = 2,5 mm im Modell;
                                 // Wand ist 4 mm stark, bleiben ca. 1,5 mm Restwand). Mindestens GEWAENDE_STUFE.
 // Abstand der beiden Blindfenster (Mitte zu Mitte): zwischen den äußeren Öffnungskanten liegt je Fenster
@@ -3176,7 +3180,7 @@ module blind_oeffnung(Wi, zb, zsp) {
 
 module blind_oeffnungen() {
     if (BLIND_FENSTER) for (u = blind_f_u) blind_wand(u) blind_oeffnung(f_Wi, z_fsil, z_fsp);
-    if (BLIND_TUER)    for (u = blind_t_u) blind_wand(u) blind_oeffnung(tuer_Wi, z_pod, z_tsp);
+    if (BLIND_TUER)    for (u = blind_t_u) blind_wand(u) blind_oeffnung(tuer_Wi, BLIND_TUER_SCHWELLE, z_tsp);
 }
 
 // gelbe Haut in der Nische (äußere Laibung, Stufenfläche, innere Laibung, Rückwand)
@@ -3222,7 +3226,7 @@ module blind_objekte() {
     if (BLIND_FENSTER) for (u = blind_f_u)
         blind_element(u, f_Wi, z_fsil, z_fsp, FENSTER_BOGEN_SCHMAL, FENSTER_BOGEN_BREITE);
     if (BLIND_TUER) for (u = blind_t_u)
-        blind_element(u, tuer_Wi, z_pod, z_tsp, TUER_BOGEN_SCHMAL, BOGEN_BREITE);
+        blind_element(u, tuer_Wi, BLIND_TUER_SCHWELLE, z_tsp, TUER_BOGEN_SCHMAL, BOGEN_BREITE);
 }
 
 // ============================================================
