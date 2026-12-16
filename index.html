@@ -14,7 +14,7 @@
     .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: start; }
     section { min-width: 0; padding: 1.25rem; border: 1px solid #d5dde7; border-radius: 12px; background: rgba(255,255,255,.55); }
     nav { display: grid; gap: .6rem; margin-top: .75rem; }
-    .button { display: block; padding: .8rem 1rem; border-radius: 9px; background: #2563eb; color: white; text-decoration: none; font-weight: 700; }
+    .button { display: block; padding: .8rem 1rem; border: 0; border-radius: 9px; background: #2563eb; color: white; text-decoration: none; text-align: center; font: inherit; font-weight: 700; cursor: pointer; }
     .button:hover { background: #1d4ed8; }
     .text-link { color: #2563eb; font-weight: 600; }
     .file-note { font-size: .92rem; color: #425166; }
@@ -22,11 +22,22 @@
     .instructions ol { padding-left: 1.35rem; }
     .instructions li { margin: .55rem 0; }
     kbd { font: inherit; font-size: .9em; }
+    #stl-dialog { box-sizing: border-box; width: min(960px, calc(100vw - 2rem)); max-width: none; max-height: calc(100dvh - 2rem); padding: 1.25rem; border: 1px solid #d5dde7; border-radius: 16px; background: #fff; color: #18212b; box-shadow: 0 18px 60px rgba(0,0,0,.35); }
+    #stl-dialog::backdrop { background: rgba(15,23,42,.72); }
+    .dialog-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .75rem; }
+    .dialog-header h2 { margin: 0; }
+    .close-button { border: 0; padding: .4rem .7rem; border-radius: 8px; background: #e8edf4; color: #18212b; font: inherit; font-weight: 700; cursor: pointer; }
+    #stl-viewer { height: min(66vh, 640px); min-height: 280px; overflow: hidden; border-radius: 10px; background: #edf1f6; }
+    #stl-viewer canvas { display: block; width: 100%; height: 100%; }
+    #stl-status { min-height: 1.5em; margin: .75rem 0 0; color: #425166; }
+    .viewer-help { margin: .35rem 0 0; color: #425166; font-size: .9rem; }
     @media (max-width: 720px) {
       body { padding: .75rem; }
       main { padding: 1.1rem; }
       .columns { grid-template-columns: 1fr; gap: .85rem; }
       section { padding: 1rem; }
+      #stl-dialog { padding: 1rem; }
+      #stl-viewer { height: 58vh; min-height: 240px; }
     }
   </style>
 </head>
@@ -53,11 +64,12 @@
         <p class="file-note">Die .scad-Datei wird hier nur von Zeit zu Zeit hochgeladen und ist daher möglicherweise nicht auf dem neuesten Stand. Die allerneueste Version kannst du alternativ beim <a class="text-link" href="https://github.com/Moba160/Liw">GitHub-Projekt</a> finden.</p>
         <nav aria-label="3D-Modell und Druckanalyse">
           <a class="button" href="Druckanalyse.html">Druckanalyse (Resindruck)</a>
-          <a class="button" href="Testdruck.stl">Testdruck.stl</a>
+          <button class="button" id="open-stl-preview" type="button">Testdruck.stl ansehen</button>
+          <a class="text-link" href="Testdruck.stl" download>Testdruck.stl herunterladen</a>
         </nav>
 
         <div class="instructions">
-          <h2>Modell interaktiv ansehen</h2>
+          <h2>OpenSCAD-Datei interaktiv ansehen</h2>
           <p>Lade zuerst die <a class="text-link" href="3D-Modell.scad">Datei 3D-Modell.scad</a> aus diesem Repository herunter.</p>
           <ol>
             <li>Öffne <a class="text-link" href="https://openscad.ochafik.com/" target="_blank" rel="noopener noreferrer">OpenSCAD im Browser</a>. Das Hochladen von Dateien ist dort ausgegraut. Kopiere stattdessen den Inhalt der heruntergeladenen Datei in die Zwischenablage.</li>
@@ -67,5 +79,197 @@
       </section>
     </div>
   </main>
+  <dialog id="stl-dialog" aria-labelledby="stl-title">
+    <div class="dialog-header">
+      <h2 id="stl-title">Testdruck.stl – 3D-Vorschau</h2>
+      <button class="close-button" id="close-stl-preview" type="button" aria-label="Vorschau schließen">Schließen</button>
+    </div>
+    <div id="stl-viewer" aria-label="Interaktive 3D-Ansicht des STL-Modells"></div>
+    <p id="stl-status" role="status" aria-live="polite">Die Vorschau wird geladen …</p>
+    <p class="viewer-help">Mit der Maus ziehen, um das Modell zu drehen; mit dem Mausrad oder per Pinch-Geste zoomen.</p>
+  </dialog>
+  <script type="module">
+    const dialog = document.querySelector("#stl-dialog");
+    const viewer = document.querySelector("#stl-viewer");
+    const status = document.querySelector("#stl-status");
+    let startPreview;
+    let drawFrame;
+
+    document.querySelector("#open-stl-preview").addEventListener("click", () => {
+      dialog.showModal();
+      startPreview();
+    });
+    document.querySelector("#close-stl-preview").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", event => {
+      if (event.target === dialog) dialog.close();
+    });
+
+    startPreview = async () => {
+      if (viewer.dataset.loaded === "true") {
+        drawFrame();
+        return;
+      }
+      if (viewer.dataset.loading === "true") return;
+      viewer.dataset.loading = "true";
+      status.textContent = "3D-Ansicht wird vorbereitet …";
+
+      try {
+        const response = await fetch("Testdruck.stl");
+        if (!response.ok) throw new Error(`STL-Datei konnte nicht geladen werden (HTTP ${response.status}).`);
+        status.textContent = "STL-Datei wird geladen …";
+        const text = await response.text();
+        const vertexPattern = /(?:facet normal|vertex)\s+([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s+([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)\s+([-+]?(?:\d+\.?\d*|\.\d+)(?:e[-+]?\d+)?)/gi;
+        const vertices = [];
+        let normal = [0, 0, 1];
+        let minX = Infinity, minY = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxY = -Infinity, maxZ = -Infinity;
+        let match;
+        while ((match = vertexPattern.exec(text)) !== null) {
+          const point = [Number(match[1]), Number(match[2]), Number(match[3])];
+          if (match[0].toLowerCase().startsWith("facet normal")) {
+            normal = point;
+            continue;
+          }
+          vertices.push(point[0], point[1], point[2], normal[0], normal[1], normal[2]);
+          minX = Math.min(minX, point[0]); minY = Math.min(minY, point[1]); minZ = Math.min(minZ, point[2]);
+          maxX = Math.max(maxX, point[0]); maxY = Math.max(maxY, point[1]); maxZ = Math.max(maxZ, point[2]);
+        }
+        const vertexCount = vertices.length / 6;
+        if (!vertexCount || vertexCount % 3 !== 0) throw new Error("Die STL-Datei enthält keine gültigen Dreiecke.");
+
+        const center = [(minX + maxX) / 2, (minY + maxY) / 2, (minZ + maxZ) / 2];
+        const modelScale = Math.max(maxX - minX, maxY - minY, maxZ - minZ) || 1;
+        const data = new Float32Array(vertices.length);
+        for (let i = 0; i < vertices.length; i += 6) {
+          data[i] = (vertices[i] - center[0]) / modelScale;
+          data[i + 1] = (vertices[i + 1] - center[1]) / modelScale;
+          data[i + 2] = (vertices[i + 2] - center[2]) / modelScale;
+          const length = Math.hypot(vertices[i + 3], vertices[i + 4], vertices[i + 5]) || 1;
+          data[i + 3] = vertices[i + 3] / length;
+          data[i + 4] = vertices[i + 4] / length;
+          data[i + 5] = vertices[i + 5] / length;
+        }
+
+        const canvas = document.createElement("canvas");
+        const gl = canvas.getContext("webgl", { antialias: true });
+        if (!gl) throw new Error("WebGL ist in diesem Browser nicht verfügbar.");
+        viewer.replaceChildren(canvas);
+
+        const compileShader = (type, source) => {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, source);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+            throw new Error(gl.getShaderInfoLog(shader) || "3D-Shader konnte nicht kompiliert werden.");
+          }
+          return shader;
+        };
+        const vertexShader = compileShader(gl.VERTEX_SHADER, `
+          attribute vec3 aPosition;
+          attribute vec3 aNormal;
+          uniform vec2 uAngles;
+          uniform vec2 uSize;
+          uniform float uZoom;
+          varying float vLight;
+          void main() {
+            float cy = cos(uAngles.x), sy = sin(uAngles.x);
+            float cx = cos(uAngles.y), sx = sin(uAngles.y);
+            mat3 rotation = mat3(cy, 0.0, -sy, sy * sx, cx, cy * sx, -sy * cx, -sx, cy * cx);
+            vec3 point = rotation * aPosition;
+            vec3 normal = normalize(rotation * aNormal);
+            float depth = 2.5 - point.z;
+            float nearPlane = 0.01, farPlane = 10.0;
+            float focal = 1.8;
+            float aspect = uSize.x / uSize.y;
+            float clipZ = ((farPlane + nearPlane) / (farPlane - nearPlane)) * depth
+              - (2.0 * farPlane * nearPlane) / (farPlane - nearPlane);
+            gl_Position = vec4(point.x * focal * uZoom / aspect, point.y * focal * uZoom, clipZ, depth);
+            vLight = 0.35 + 0.65 * max(dot(normal, normalize(vec3(0.4, 0.7, 1.0))), 0.0);
+          }
+        `);
+        const fragmentShader = compileShader(gl.FRAGMENT_SHADER, `
+          precision mediump float;
+          varying float vLight;
+          void main() {
+            gl_FragColor = vec4(vec3(0.49, 0.59, 0.70) * vLight, 1.0);
+          }
+        `);
+        const program = gl.createProgram();
+        gl.attachShader(program, vertexShader);
+        gl.attachShader(program, fragmentShader);
+        gl.linkProgram(program);
+        if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+          throw new Error(gl.getProgramInfoLog(program) || "3D-Ansicht konnte nicht initialisiert werden.");
+        }
+
+        gl.useProgram(program);
+        const buffer = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+        const stride = 6 * Float32Array.BYTES_PER_ELEMENT;
+        for (const [name, offset] of [["aPosition", 0], ["aNormal", 3]]) {
+          const location = gl.getAttribLocation(program, name);
+          gl.enableVertexAttribArray(location);
+          gl.vertexAttribPointer(location, 3, gl.FLOAT, false, stride, offset * Float32Array.BYTES_PER_ELEMENT);
+        }
+
+        const anglesLocation = gl.getUniformLocation(program, "uAngles");
+        const sizeLocation = gl.getUniformLocation(program, "uSize");
+        const zoomLocation = gl.getUniformLocation(program, "uZoom");
+        let angleX = 0.65, angleY = -0.5, zoom = 1.4;
+        let width = 0, height = 0;
+        const resize = () => {
+          const rect = viewer.getBoundingClientRect();
+          const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+          width = Math.round(rect.width * pixelRatio);
+          height = Math.round(rect.height * pixelRatio);
+          if (!width || !height) return;
+          canvas.width = width;
+          canvas.height = height;
+          gl.viewport(0, 0, width, height);
+          gl.uniform2f(sizeLocation, width, height);
+          if (viewer.dataset.loaded === "true") drawFrame();
+        };
+        new ResizeObserver(resize).observe(viewer);
+        resize();
+        gl.enable(gl.DEPTH_TEST);
+        gl.clearColor(0.929, 0.945, 0.965, 1);
+        canvas.addEventListener("pointerdown", event => {
+          canvas.setPointerCapture(event.pointerId);
+          canvas.dataset.dragX = event.clientX;
+          canvas.dataset.dragY = event.clientY;
+          drawFrame();
+        });
+        canvas.addEventListener("pointermove", event => {
+          if (!canvas.hasPointerCapture(event.pointerId)) return;
+          angleX += (event.clientX - Number(canvas.dataset.dragX)) * 0.01;
+          angleY += (event.clientY - Number(canvas.dataset.dragY)) * 0.01;
+          canvas.dataset.dragX = event.clientX;
+          canvas.dataset.dragY = event.clientY;
+          drawFrame();
+        });
+        canvas.addEventListener("wheel", event => {
+          event.preventDefault();
+          zoom = Math.max(0.5, Math.min(4, zoom * Math.exp(-event.deltaY * 0.001)));
+          drawFrame();
+        }, { passive: false });
+
+        drawFrame = () => {
+          if (!dialog.open) return;
+          gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+          gl.uniform2f(anglesLocation, angleX, angleY);
+          gl.uniform1f(zoomLocation, zoom);
+          gl.drawArrays(gl.TRIANGLES, 0, vertexCount);
+        };
+        if (dialog.open) drawFrame();
+        viewer.dataset.loaded = "true";
+        status.textContent = `${(vertexCount / 3).toLocaleString("de-DE")} Dreiecke · Modell mit der Maus drehen und zoomen.`;
+      } catch (error) {
+        status.textContent = `Vorschau fehlgeschlagen: ${error.message} Du kannst die STL-Datei stattdessen herunterladen.`;
+      } finally {
+        delete viewer.dataset.loading;
+      }
+    };
+  </script>
 </body>
 </html>
